@@ -15,11 +15,10 @@ This guide records the lab prototype. The development plan starts with local Chr
 
 Use Flutter 3.50.1 with Dart 3.14.0, or a compatible Flutter/Dart SDK, and Google Chrome for local testing.
 
-Run from the repository root.
+Run from the repository root in Bash. Run `flutter pub get` on a new checkout or when dependencies change.
 
-```powershell
-flutter --no-version-check pub get
-flutter --no-version-check run -d chrome
+```bash
+flutter run -d chrome
 ```
 
 Select **Get started → Explore demo**. Open **Majeed Huts** to try ordering, or select **Add café** to try the catalog. Demo additions reset when the app restarts.
@@ -36,19 +35,18 @@ Select **Get started → Explore demo**. Open **Majeed Huts** to try ordering, o
 
 Use the [Firebase CLI instructions](https://firebase.google.com/docs/cli#install_the_firebase_cli). On Windows, either use the standalone Firebase CLI or install a current Node.js LTS release and use npm.
 
-```powershell
-npm.cmd install -g firebase-tools
-firebase.cmd login
-firebase.cmd projects:list
+```bash
+npm install -g firebase-tools
+firebase login
+firebase projects:list
 dart pub global activate flutterfire_cli
 ```
 
-If PowerShell cannot find `flutterfire`, add `%LOCALAPPDATA%\Pub\Cache\bin` to your user PATH, reopen the terminal, or run `dart pub global run flutterfire_cli:flutterfire configure`.
-
 The generated options in this checkout include Web. Verify that the Web options reference the team project. If you need to regenerate them for Chrome, run this command from the project folder with the team project ID.
 
-```powershell
-flutterfire.bat configure --project=YOUR_FIREBASE_PROJECT_ID --platforms=web --out=lib/firebase_options.dart
+```bash
+PROJECT_ID='YOUR_FIREBASE_PROJECT_ID'
+dart pub global run flutterfire_cli:flutterfire configure --project="$PROJECT_ID" --platforms=web --out=lib/firebase_options.dart
 ```
 
 Stop Flutter and restart it after regenerating the options. The release phase in the implementation plan covers selecting Android alongside Web. [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup)
@@ -57,10 +55,10 @@ Stop Flutter and restart it after regenerating the options. The release phase in
 
 In **Firestore Database → Rules**, paste the entire [firestore.rules](firestore.rules) file and select **Publish**. Use the team's lab project when replacing a ruleset. The rules restrict café reads and writes to the signed-in UID and validate the café document fields. [Firebase security rules guide](https://firebase.google.com/docs/firestore/security/get-started)
 
-The equivalent CLI command uses the rules file declared in [firebase.json](firebase.json). Publish once for the chosen Firebase project and again when the rules change. Firestore uses the published rules automatically when you run the app.
+The equivalent CLI command uses the rules file declared in [firebase.json](firebase.json). Set `PROJECT_ID` as above if you opened a new terminal or skipped configuration. Publish once for the chosen Firebase project and again when the rules change. Firestore uses the published rules automatically when you run the app.
 
-```powershell
-firebase.cmd deploy --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID
+```bash
+firebase deploy --only firestore:rules --project "$PROJECT_ID"
 ```
 
 Keep any service-account JSON, passwords, tokens, keystores, and other service keys out of Git. This lab uses client configuration and Firebase Authentication. It does not require a service account or Firebase Storage.
@@ -71,9 +69,8 @@ For persistence checks, run the local server with a fixed hostname and port, the
 
 The `USE_FIREBASE` flag selects the Firestore catalogue in the current lab app. The [implementation plan](IMPLEMENTATION_PLAN.md) makes Firebase the default when real sign-in and the live catalogue are connected.
 
-```powershell
-flutter --no-version-check pub get
-flutter --no-version-check run -d web-server --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
+```bash
+flutter run -d web-server --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
 ```
 
 Open `http://localhost:7357` in Chrome and select **Get started → Open cloud catalog**. On first use, the app signs in anonymously and a new user will see an empty catalog.

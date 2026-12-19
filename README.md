@@ -6,11 +6,10 @@ Local testing uses Chrome. Android device testing and Google Play internal testi
 
 ## Run
 
-With Firebase configured for the current lab checkout, run from the repository root.
+With Firebase configured for the current lab checkout, run `flutter pub get` on a new checkout or when dependencies change. Start the app from the repository root in Bash.
 
-```powershell
-flutter --no-version-check pub get
-flutter --no-version-check run -d chrome --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
+```bash
+flutter run -d chrome --dart-define=USE_FIREBASE=true
 ```
 
 Select **Get started → Open cloud catalog** to check the real Firestore catalogue. For persistence after a full restart, use the local server command in the project guide with your normal Chrome profile. [Firebase run and verification](PROJECT_GUIDE.md#4-run-the-cloud-catalog)
