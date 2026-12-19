@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'cafe.dart';
-import 'cafe_repository.dart';
-import 'sample_data.dart' show sampleCafes;
+import 'package:campus_bites/data/cafe.dart';
+import 'package:campus_bites/data/cafe_repository.dart';
+import 'package:campus_bites/data/sample_data.dart' show sampleCafes;
 
-class DemoCafeRepository implements CafeRepository {
-  DemoCafeRepository({List<Cafe> seed = sampleCafes})
+class MemoryCafeRepository implements CafeRepository {
+  MemoryCafeRepository({List<Cafe> seed = sampleCafes})
     : _cafes = List.unmodifiable(seed),
       _positions = {for (var i = 0; i < seed.length; i++) seed[i].id: i};
 
@@ -35,10 +35,11 @@ class DemoCafeRepository implements CafeRepository {
   Future<CafeWrite> add({
     required String name,
     required String location,
+    required bool open,
   }) async {
     final id = 'cafe-${_nextId++}';
     _positions[id] = 1 - _nextId;
-    _save([Cafe(id, name.trim(), location.trim(), false, 0), ..._cafes]);
+    _save([Cafe(id, name.trim(), location.trim(), open, 0), ..._cafes]);
     return const CafeWrite.saved();
   }
 
@@ -58,9 +59,11 @@ class DemoCafeRepository implements CafeRepository {
     String id, {
     required String name,
     required String location,
+    required bool open,
   }) => _update(
     id,
-    (cafe) => cafe.copyWith(name: name.trim(), location: location.trim()),
+    (cafe) =>
+        cafe.copyWith(name: name.trim(), location: location.trim(), open: open),
   );
 
   @override

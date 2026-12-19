@@ -56,8 +56,12 @@ class FirestoreCafeRepository implements CafeRepository {
       });
 
   @override
-  Future<CafeWrite> add({required String name, required String location}) {
-    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), false, 0);
+  Future<CafeWrite> add({
+    required String name,
+    required String location,
+    required bool open,
+  }) {
+    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), open, 0);
     return _write(() => _cafes.doc(cafe.id).set(_documentFor(cafe)));
   }
 
@@ -66,10 +70,12 @@ class FirestoreCafeRepository implements CafeRepository {
     String id, {
     required String name,
     required String location,
+    required bool open,
   }) => _write(
     () => _cafes.doc(id).update({
       'name': name.trim(),
       'location': location.trim(),
+      'open': open,
     }),
   );
 

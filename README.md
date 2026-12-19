@@ -1,15 +1,15 @@
 # Campus Bites
 
-A Flutter prototype for ordering ahead from university cafés. Café discovery supports a Firestore catalog and an offline demo. Ordering uses sample data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
+A Flutter prototype for ordering ahead from university cafés. Café discovery supports a Firestore catalog. Ordering uses sample data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
 
-Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
+Anyone can order using a valid email address in the planned account flow. The current lab uses anonymous Firebase authentication. Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Run
 
 With Firebase configured for the current lab checkout, run `flutter pub get` on a new checkout or when dependencies change. Start the app from the repository root in Bash.
 
 ```bash
-flutter run -d chrome --dart-define=USE_FIREBASE=true
+flutter run -d chrome
 ```
 
 Select **Get started → Open cloud catalog** to check the real Firestore catalogue. For persistence after a full restart, use the local server command in the project guide with your normal Chrome profile. [Firebase run and verification](PROJECT_GUIDE.md#4-run-the-cloud-catalog)
@@ -161,23 +161,23 @@ Uses the error treatment from the menu states sketch.
 | Screen | Feature to connect | When |
 | --- | --- | --- |
 | Welcome | Remember the signed-in session | Firebase lab |
-| Login and sign-up | Firebase Authentication and university email verification | Firebase lab |
+| Login and sign-up | Firebase Authentication and email verification | Firebase lab |
 | Home, Search, and Café Menu | REST café and menu data, including availability and filters | REST lab |
 | Item Detail and Cart | Live item options and local cart persistence | REST and database labs |
 | Checkout and Order Confirmation | Save an order and retrieve its confirmation number | Database lab |
 | Order Status | Live order updates and QR pickup scanning | Firebase and hardware labs |
 | My Orders | Fetch active and past orders from the database | Database lab |
-| Profile and Edit Profile | Persist the student's profile and notification preference | Firebase lab |
+| Profile and Edit Profile | Persist the customer's profile and notification preference | Firebase lab |
 
 
 ## Events
 
-The campus café catalog is the lab’s editable list. Home, Search, and Café Menu read the same Riverpod stream. Add, edit, favorite, delete, and undo write to Firestore in cloud mode and update in-memory data in the default demo. The **Done** column records implemented behavior. The regression tests exercise the café workflow, menu previews, search, ordering, and profile settings.
+The campus café catalog is the lab’s editable list. Home, Search, and Café Menu read the same Riverpod stream. Add, edit, favorite, delete, and undo write to the signed-in user's Firestore catalogue. The **Done** column records implemented behavior. The regression tests exercise the café workflow, menu previews, search, ordering, and profile settings.
 
 | Screen | User action | Result | Done |
 | --- | --- | --- | --- |
 | Welcome | Get started | Opens the login form. | ✓ |
-| Login | Types a university email | Updates the form field. | ✓ |
+| Login | Types an email address | Updates the form field. | ✓ |
 | Login | Types a password | Updates the masked field. | ✓ |
 | Login | Toggles password visibility | Shows or hides the password. | ✓ |
 | Login | Submits invalid fields | Shows inline errors and keeps the form open. | ✓ |
@@ -185,13 +185,13 @@ The campus café catalog is the lab’s editable list. Home, Search, and Café M
 | Login | Selects Forgot password | Explains the demo password-reset status. | ✓ |
 | Login | Selects OK in the reset dialog | Closes the dialog. | ✓ |
 | Login | Selects Sign up | Opens the sign-up form. | ✓ |
-| Login | Selects Explore demo | Opens Home with the current in-memory demo session. | ✓ |
+| Login | Selects Open cloud catalog | Opens Home with the signed-in user's Firestore catalogue. | ✓ |
 | Sign up | Types a name | Updates the name field. | ✓ |
-| Sign up | Types a university email | Updates the email field. | ✓ |
+| Sign up | Types an email address | Updates the email field. | ✓ |
 | Sign up | Types a password | Updates the password field. | ✓ |
 | Sign up | Types a confirmation | Updates the confirmation field. | ✓ |
 | Sign up | Toggles password visibility | Shows or hides both password fields. | ✓ |
-| Sign up | Submits invalid fields | Shows missing name, malformed university email, short password, or mismatch errors. | ✓ |
+| Sign up | Submits invalid fields | Shows missing name, malformed email address, short password, or mismatch errors. | ✓ |
 | Sign up | Submits valid fields | Updates the name and email for the demo and opens Home. | ✓ |
 | Sign up | Selects Log in | Returns to the login form. | ✓ |
 | Home | Selects Add café | Opens a blank café form. | ✓ |
@@ -203,6 +203,7 @@ The campus café catalog is the lab’s editable list. Home, Search, and Café M
 | Add café | Types a café name | Updates the form input with a 48-character limit. | ✓ |
 | Add café | Types a campus location | Updates the form input with a 100-character limit. | ✓ |
 | Add café | Saves with a blank or whitespace-only field | Shows an inline error and keeps the draft open. | ✓ |
+| Add or Edit café | Toggles Open for pickup and saves | Persists availability in Firestore and refreshes the catalogue. | ✓ |
 | Add café | Saves valid fields | Adds a café, shows Saved, and returns to Home. | ✓ |
 | Search | Types a query | Filters the shared catalog by café name, location, or sample food name. | ✓ |
 | Search | Toggles Open now | Includes or excludes closed cafés. | ✓ |
@@ -262,7 +263,7 @@ The campus café catalog is the lab’s editable list. Home, Search, and Café M
 | Profile | Closes Help & about | Returns to Profile. | ✓ |
 | Profile | Selects Log out | Returns to Welcome. | ✓ |
 | Edit profile | Changes the name | Updates the display name draft. | ✓ |
-| Edit profile | Changes the university email | Updates the email draft. | ✓ |
+| Edit profile | Changes the email address | Updates the email draft. | ✓ |
 | Edit profile | Saves invalid fields | Shows the missing name or email error. | ✓ |
 | Edit profile | Saves valid fields | Updates the demo profile and returns to Profile. | ✓ |
 | Unavailable page | Selects Back to home | Recovers from a missing café, item, or order link. | ✓ |
@@ -299,7 +300,7 @@ Shared layout checks cover app bar styling, scrollable forms, 8/16/24 content sp
 
 ## Data
 
-**Path B uses Cloud Firestore** for the café catalog. Home and Search listen to the same repository stream, and the café form, favorites, and delete/undo actions write to `users/{uid}/cafes/{cafeId}` in cloud mode. The default local demo uses the same repository contract with seeded data and needs no Firebase account.
+**Path B uses Cloud Firestore** for the café catalog. Home and Search listen to the same repository stream, and the café form, favorites, and delete/undo actions write to `users/{uid}/cafes/{cafeId}` by default. Tests substitute an in-memory repository.
 
 Run `flutterfire configure` to create `lib/firebase_options.dart` for your project. The [project guide](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team) walks through Firebase setup, deployment of the café rules, running the connected app, and verifying persistence.
 
@@ -308,8 +309,8 @@ Run `flutterfire configure` to create `lib/firebase_options.dart` for your proje
 | Welcome | Branding and navigation | None | Continue |
 | Login and Sign-up | Demo form values and a way into the catalog | Form state. Firebase creates or restores an anonymous session for data access. | Validate, continue |
 | Home | Cafés, favorite state, and sample active-order banner | Firestore cafés. Demo session for the order banner. | Read, favorite, delete, undo |
-| Add café | Name and campus location | Firestore | Add |
-| Edit café | Existing café name and location | Firestore | Read, update |
+| Add café | Name, campus location, and pickup availability | Firestore | Add |
+| Edit café | Existing café name, location, and pickup availability | Firestore | Read, update |
 | Search and filter | Café name, location, open status, favorites, and sample food matches | Firestore cafés. Bundled food data. | Read, search, filter, favorite |
 | Café Menu | Selected café, pickup availability, and food menu | Firestore café by ID. Bundled food data by café ID. | Read café and menu, edit, delete |
 | Item Details | Selected café and food, portion, notes, and quantity | Firestore café availability. Bundled food data and local form state. | Read, add to demo cart |
@@ -332,7 +333,7 @@ The error capture was made with Firebase mode enabled before client configuratio
 
 ### Team follow-up
 
-- Finish [Firebase setup and live verification](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team) in your own project. Capture the cloud data and restart evidence for the lab.
+- The connected catalogue passed a live Chrome add, restart, availability edit, and delete check. [Home after restart](docs/data/home-firebase-live.png) · [Phase 1 verification steps](docs/phases/01-firebase-catalogue.md)
 - Connect food menus, order history and status, and profile data in later labs. The current data path persists café records and favorites.
 
 ## Verify

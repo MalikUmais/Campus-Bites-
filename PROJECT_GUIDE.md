@@ -9,9 +9,9 @@ This guide records the lab prototype. The development plan starts with local Chr
 - **Screens and navigation.** The app includes Welcome, Login, Sign-up, Home, Search, Café Menu, Item Details, Cart, Checkout, Order Confirmation, Order Status, My Orders, and Profile. The [README](README.md#screens) includes the original sketch comparisons and responsive layout evidence.
 - **Café catalog.** Home and Search use one Riverpod stream. In Firebase mode, the repository reads and writes Cloud Firestore at `users/{uid}/cafes/{cafeId}`. Adding, editing, favoriting, deleting, and undoing use the same repository. Home shows loading, empty, and retryable error states. A rejected save leaves the form and its values open.
 - **Ordering and profile demo.** The app can customize an item, update a cart, select pickup and a payment option, place a sample order, and edit the demo profile. Food menus use bundled sample data. Cart, orders, and profile changes remain in memory.
-- **Two ways to run.** The default demo uses sample cafés and needs no Firebase setup. Cloud mode uses the same UI with the team's Firestore project. Firebase uses an anonymous account for this lab. The university email forms remain demo forms.
+- **Catalogue access.** The app restores or creates an anonymous Firebase session for the current lab. Customer email forms are still prototypes.
 
-## Run the demo
+## Run in Chrome
 
 Use Flutter 3.50.1 with Dart 3.14.0, or a compatible Flutter/Dart SDK, and Google Chrome for local testing.
 
@@ -21,7 +21,7 @@ Run from the repository root in Bash. Run `flutter pub get` on a new checkout or
 flutter run -d chrome
 ```
 
-Select **Get started → Explore demo**. Open **Majeed Huts** to try ordering, or select **Add café** to try the catalog. Demo additions reset when the app restarts.
+Select **Get started → Open cloud catalog** and use **Add café** to create a record for the current Firebase user.
 
 ## Manual Firebase setup for the team
 
@@ -67,10 +67,10 @@ Keep any service-account JSON, passwords, tokens, keystores, and other service k
 
 For persistence checks, run the local server with a fixed hostname and port, then open the same URL in your normal Chrome profile after each restart.
 
-The `USE_FIREBASE` flag selects the Firestore catalogue in the current lab app. The [implementation plan](IMPLEMENTATION_PLAN.md) makes Firebase the default when real sign-in and the live catalogue are connected.
+Firestore is the default catalogue in Chrome and in the IDE.
 
 ```bash
-flutter run -d web-server --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
+flutter run -d web-server --web-hostname=localhost --web-port=7357
 ```
 
 Open `http://localhost:7357` in Chrome and select **Get started → Open cloud catalog**. On first use, the app signs in anonymously and a new user will see an empty catalog.
@@ -100,21 +100,21 @@ Cloud mode does not seed cafés automatically. For a cloud ordering walkthrough,
 | `favorite` | boolean | false |
 | `createdAt` | timestamp | Current date and time |
 
-Cafés created through the app start closed with an empty menu. The app does not create sample records in your project.
+The Add and Edit café forms both include an **Open for pickup** switch. New cafés start closed unless opened on the form. Publishing items in the menu is a separate step. The app does not create sample records in your project.
 
 ## Requirements covered
 
 | Lab requirement | Implementation or team verification |
 | --- | --- |
-| Pick one data path | Firestore for cafés, with an explicitly selected local demo for development. |
+| Pick one data path | Firestore for cafés. Widget tests inject an in-memory repository. |
 | Use a repository and string IDs | [Contract](lib/data/cafe_repository.dart), [Firestore implementation](lib/data/firestore_cafe_repository.dart), and [Riverpod providers](lib/data/cafe_catalog.dart). |
 | Read and add through the data source | Home listens for updates and the café form saves through the repository. Verify in the team's project and after restarting. |
 | Toggle, delete, edit, and search | Café actions and filtering work through the same live catalog. |
 | Loading, empty, error, and write feedback | Home states and save failure are covered by [widget tests](test/cafe_data_test.dart). [Error capture](docs/data/home-firebase-error.png). |
 | Data Map and setup notes | [README Data section](README.md#data) and this guide. |
 | Commit checkpoints | The Git history records repository setup, screen wiring, and the final `lab-data` checkpoint. |
-| Live setup and evidence | Your team creates the Firebase project, generates the configuration, publishes the rules, and completes the cloud verification above. |
+| Live setup and evidence | Live add, restart persistence, availability edit, and delete were checked in Chrome. [Restart evidence](docs/data/home-firebase-live.png). |
 
 ## What remains for later labs
 
-Connect the food menu, cart, checkout orders, order status, and profile to persistent data. Add permanent university accounts, Pay at pickup checkout, notifications, and QR scanning. The Firestore change in this lab covers the café catalog and its favorites.
+Connect the food menu, cart, checkout orders, order status, and profile to persistent data. Add permanent email accounts, Pay at pickup checkout, notifications, and QR scanning. The Firestore change in this lab covers the café catalog and its favorites.

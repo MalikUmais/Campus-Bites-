@@ -1,3 +1,5 @@
+import '../widgets/email_validator.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -51,17 +53,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 value!.trim().isEmpty ? 'Enter your full name' : null,
           ),
           const SizedBox(height: Gap.m),
-          const FieldLabel('University email'),
+          const FieldLabel('Email address'),
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            validator: (value) =>
-                RegExp(
-                  r'^[^\s@]+@[^\s@]+\.edu\.pk$',
-                  caseSensitive: false,
-                ).hasMatch(value!.trim())
-                ? null
-                : 'Enter a university email ending in .edu.pk',
+            validator: validateEmail,
           ),
           const SizedBox(height: Gap.m),
           PrimaryButton(

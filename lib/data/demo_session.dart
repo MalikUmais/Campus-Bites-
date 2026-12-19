@@ -4,7 +4,7 @@ import 'sample_data.dart';
 
 class DemoSession extends ChangeNotifier {
   String name = 'Jensen Huang';
-  String email = 'student@university.edu.pk';
+  String email = 'name@example.com';
   bool notifications = true;
   static const serviceFee = 2;
 

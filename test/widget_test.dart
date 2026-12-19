@@ -1,4 +1,5 @@
-import 'package:campus_bites/main.dart';
+import 'support/catalog_app.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,11 +12,11 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const CampusBitesApp());
+      await pumpCatalogApp(tester);
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Explore demo'));
-      await tester.tap(find.text('Explore demo'));
+      await tester.ensureVisible(find.text('Open cloud catalog'));
+      await tester.tap(find.text('Open cloud catalog'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Majeed Huts'));
       await tester.pumpAndSettle();
@@ -70,7 +71,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const CampusBitesApp());
+    await pumpCatalogApp(tester);
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Sign up'));
@@ -79,8 +80,8 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Explore demo'));
-    await tester.tap(find.text('Explore demo'));
+    await tester.ensureVisible(find.text('Open cloud catalog'));
+    await tester.tap(find.text('Open cloud catalog'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Majeed Huts'));
     await tester.pumpAndSettle();
@@ -115,15 +116,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const CampusBitesApp());
+    await pumpCatalogApp(tester);
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Explore demo'),
+      find.text('Open cloud catalog').hitTestable(),
       140,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Explore demo'));
+    await tester.tap(find.text('Open cloud catalog'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Search food or cafés'));
     await tester.pumpAndSettle();

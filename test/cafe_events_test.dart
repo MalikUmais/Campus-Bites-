@@ -1,4 +1,5 @@
-import 'package:campus_bites/main.dart';
+import 'support/catalog_app.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,9 +18,9 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const CampusBitesApp());
+      await pumpCatalogApp(tester);
       await tap(tester, find.text('Get started'));
-      await tap(tester, find.text('Explore demo'));
+      await tap(tester, find.text('Open cloud catalog'));
       await tap(tester, find.text('Add café'));
       await tap(tester, find.text('Save'));
       expect(find.text('Enter a café name'), findsOneWidget);
@@ -29,6 +30,7 @@ void main() {
         '  Student Centre  ',
       );
       await tester.enterText(find.byType(TextFormField).last, 'East courtyard');
+      await tap(tester, find.text('Open for pickup'));
       await tap(tester, find.text('Save'));
       expect(find.text('Student Centre'), findsOneWidget);
       expect(find.text('Saved'), findsOneWidget);
@@ -63,12 +65,25 @@ void main() {
             .text,
         'Student Centre',
       );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+      await tap(tester, find.text('Open for pickup'));
       await tester.enterText(
         find.byType(TextFormField).first,
         'Student Commons',
       );
       await tap(tester, find.text('Save'));
       expect(find.text('Student Commons'), findsOneWidget);
+      await tap(tester, find.byTooltip('Café actions'));
+      await tap(tester, find.text('Edit café'));
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       await tap(tester, find.byTooltip('Café actions'));
       await tap(tester, find.text('Delete café'));
@@ -96,9 +111,9 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
-      await tester.pumpWidget(const CampusBitesApp());
+      await pumpCatalogApp(tester);
       await tap(tester, find.text('Get started'));
-      await tap(tester, find.text('Explore demo'));
+      await tap(tester, find.text('Open cloud catalog'));
       expect(find.text('Student Commons'), findsNothing);
       expect(find.text('Majeed Huts'), findsOneWidget);
     },

@@ -1,7 +1,9 @@
 import 'package:campus_bites/app/router.dart';
 import 'package:campus_bites/data/demo_session.dart';
 import 'package:campus_bites/data/sample_data.dart';
-import 'package:campus_bites/main.dart';
+
+import 'support/catalog_app.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +15,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const CampusBitesApp());
+      await pumpCatalogApp(tester);
       final context = tester.element(find.text('Get started'));
       final router = GoRouter.of(context);
       final demo = context
@@ -61,7 +63,7 @@ void main() {
   testWidgets('uses the dark palette with system dark mode', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await tester.pumpWidget(const CampusBitesApp());
+    await pumpCatalogApp(tester);
     final router = GoRouter.of(tester.element(find.text('Get started')));
     router.goNamed(AppRoute.home.name);
     await tester.pumpAndSettle();

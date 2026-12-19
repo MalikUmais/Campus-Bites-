@@ -26,13 +26,14 @@ class Cafe {
             .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
             .join();
 
-  Cafe copyWith({String? name, String? location, bool? favorite}) => Cafe(
-    id,
-    name ?? this.name,
-    location ?? this.location,
-    open,
-    minutes,
-    favorite: favorite ?? this.favorite,
-    createdAt: createdAt,
-  );
+  Cafe copyWith({String? name, String? location, bool? favorite, bool? open}) =>
+      Cafe(
+        id,
+        name ?? this.name,
+        location ?? this.location,
+        open ?? this.open,
+        minutes,
+        favorite: favorite ?? this.favorite,
+        createdAt: createdAt,
+      );
 }

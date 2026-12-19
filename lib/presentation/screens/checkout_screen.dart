@@ -88,7 +88,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
     final pickup =
-        _scheduled?.format(context) ?? 'In about ${cafe.minutes} min';
+        _scheduled?.format(context) ??
+        (cafe.minutes > 0
+            ? 'In about ${cafe.minutes} min'
+            : 'As soon as possible');
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
       body: ScreenBody(
@@ -125,7 +128,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               children: [
                 _Option(
                   label: 'As soon as possible',
-                  subtitle: 'About ${cafe.minutes} min',
+                  subtitle: cafe.minutes > 0
+                      ? 'About ${cafe.minutes} min'
+                      : 'Pickup time set by the café',
                   selected: _scheduled == null,
                   onTap: () => setState(() => _scheduled = null),
                 ),

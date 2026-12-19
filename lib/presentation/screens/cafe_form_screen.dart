@@ -20,6 +20,7 @@ class CafeFormScreen extends ConsumerStatefulWidget {
 
 class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  late bool _open = widget.cafe?.open ?? false;
   bool _saving = false;
   late final _name = TextEditingController(text: widget.cafe?.name);
   late final _location = TextEditingController(text: widget.cafe?.location);
@@ -41,8 +42,8 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
     try {
       final repo = await ref.read(cafeRepositoryProvider.future);
       final result = id == null
-          ? await repo.add(name: name, location: location)
-          : await repo.update(id, name: name, location: location);
+          ? await repo.add(name: name, location: location, open: _open)
+          : await repo.update(id, name: name, location: location, open: _open);
       showCafeWriteResult(
         messenger,
         result,
@@ -90,6 +91,13 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
             validator: (value) =>
                 (value ?? '').trim().isEmpty ? 'Enter a campus location' : null,
             onFieldSubmitted: (_) => _save(),
+          ),
+          SwitchListTile(
+            title: const Text('Open for pickup'),
+            value: _open,
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _open = value),
           ),
           const SizedBox(height: Gap.l),
           PrimaryButton(

@@ -1,3 +1,5 @@
+import 'email_validator.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,7 +7,6 @@ import 'screen_body.dart';
 import '../../app/spacing.dart';
 import '../../app/router.dart';
 import '../../data/demo_session.dart';
-import '../../data/cafe_catalog.dart';
 import 'common_widgets.dart';
 import 'primary_button.dart';
 
@@ -64,7 +65,9 @@ class _AuthFormState extends State<AuthForm> {
               ),
               const SizedBox(height: Gap.s),
               Text(
-                signUp ? 'Use your university email to get started.' : 'Log in with your university email to order from campus cafés.',
+                signUp
+                    ? 'Use your email to get started.'
+                    : 'Log in with your email to order from campus cafés.',
               ),
               const SizedBox(height: Gap.l),
               if (signUp) ...[
@@ -82,22 +85,16 @@ class _AuthFormState extends State<AuthForm> {
                 ),
                 const SizedBox(height: Gap.m),
               ],
-              const FieldLabel('University email'),
+              const FieldLabel('Email address'),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
-                  hintText: 'student@university.edu.pk',
+                  hintText: 'name@example.com',
                   prefixIcon: Icon(Icons.mail_outline_rounded),
                 ),
-                validator: (value) =>
-                    RegExp(
-                      r'^[^\s@]+@[^\s@]+\.edu\.pk$',
-                      caseSensitive: false,
-                    ).hasMatch(value!.trim())
-                    ? null
-                    : 'Enter a university email ending in .edu.pk',
+                validator: validateEmail,
               ),
               const SizedBox(height: Gap.m),
               const FieldLabel('Password'),
@@ -151,7 +148,7 @@ class _AuthFormState extends State<AuthForm> {
                       builder: (context) => AlertDialog(
                         title: const Text('Forgot password?'),
                         content: const Text(
-                          'Password reset will be available when university sign-in is connected.',
+                          'Password reset will be available when account sign-in is connected.',
                         ),
                         actions: [
                           TextButton(
@@ -190,9 +187,7 @@ class _AuthFormState extends State<AuthForm> {
                 OutlinedButton.icon(
                   onPressed: () => context.goNamed(AppRoute.home.name),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                  label: const Text(
-                    useFirebaseCatalog ? 'Open cloud catalog' : 'Explore demo',
-                  ),
+                  label: const Text('Open cloud catalog'),
                 ),
             ],
           ),

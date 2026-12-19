@@ -93,7 +93,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
           icon: Icons.shopping_basket_outlined,
           title: 'No items right now',
           message: cafe.open
-              ? 'The menu is unavailable right now.'
+              ? '${cafe.name} · ${cafe.location} · Open for pickup. No menu items yet.'
               : '${cafe.name} · ${cafe.location} · Pickup unavailable',
           actions: [
             OutlinedButton(
@@ -128,7 +128,9 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 Tag(cafe.open ? 'Open' : 'Closed'),
                 Text(
                   cafe.open
-                      ? 'Pickup in about ${cafe.minutes} min'
+                      ? (cafe.minutes > 0
+                            ? 'Pickup in about ${cafe.minutes} min'
+                            : 'Open for pickup')
                       : 'Pickup unavailable',
                 ),
               ],

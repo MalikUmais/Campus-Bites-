@@ -4,14 +4,16 @@ import 'package:campus_bites/app/router.dart';
 import 'package:campus_bites/data/cafe.dart';
 import 'package:campus_bites/data/cafe_catalog.dart';
 import 'package:campus_bites/data/cafe_repository.dart';
-import 'package:campus_bites/data/demo_cafe_repository.dart';
+
+import 'support/memory_cafe_repository.dart';
+
 import 'package:campus_bites/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _TestCafeRepository extends DemoCafeRepository {
+class _TestCafeRepository extends MemoryCafeRepository {
   _TestCafeRepository() : super(seed: const []);
 
   bool failFirstRead = true;
@@ -33,12 +35,13 @@ class _TestCafeRepository extends DemoCafeRepository {
   Future<CafeWrite> add({
     required String name,
     required String location,
+    required bool open,
   }) async {
     if (failFirstAdd) {
       failFirstAdd = false;
       throw const CafeDataException('Writes denied for the test catalog.');
     }
-    await super.add(name: name, location: location);
+    await super.add(name: name, location: location, open: open);
     final pending = pendingAdd;
     return pending == null
         ? const CafeWrite.saved()

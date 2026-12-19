@@ -2,11 +2,16 @@ import 'cafe.dart';
 
 abstract interface class CafeRepository {
   Stream<List<Cafe>> watchAll();
-  Future<CafeWrite> add({required String name, required String location});
+  Future<CafeWrite> add({
+    required String name,
+    required String location,
+    required bool open,
+  });
   Future<CafeWrite> update(
     String id, {
     required String name,
     required String location,
+    required bool open,
   });
   Future<CafeWrite> setFavorite(String id, bool favorite);
   Future<CafeWrite> remove(String id);
