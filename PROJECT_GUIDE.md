@@ -46,7 +46,7 @@ If PowerShell cannot find `flutterfire`, add `%LOCALAPPDATA%\Pub\Cache\bin` to y
 From the project folder, run this command with your own project ID. Select the platforms you will actually run, such as Android and Web. The Android application ID is `com.campusbites.campus_bites`.
 
 ```powershell
-flutterfire configure --project=YOUR_FIREBASE_PROJECT_ID
+flutterfire.bat configure --project=YOUR_FIREBASE_PROJECT_ID
 ```
 
 Let FlutterFire replace the checked-in stub at `lib/firebase_options.dart`. This generates the client configuration for your selected platforms. The Firebase packages and initialization code are already in the project. If you change projects or add a platform, rerun the configuration and stop and rebuild the app. [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup)
