@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/accounts.dart';
+import '../../data/campus_api.dart';
+import '../../data/mobile_alerts.dart';
 
 import '../widgets/screen_body.dart';
 import '../../app/spacing.dart';
@@ -41,7 +43,8 @@ class ProfileScreen extends ConsumerWidget {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       Text(session.email),
-                      SelectableText('Account ID: ${session.uid}'),
+                      if (access.asData?.value.admin == true)
+                        SelectableText('Account ID: ${session.uid}'),
                       Text(access.when(
                         data: (role) => role.admin ? 'Super admin' : role.hutId != null ? 'Hut operator' : 'Customer',
                         loading: () => 'Checking account access',
@@ -61,9 +64,29 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_outlined),
-                  title: const Text('Notification preference'),
+                  title: const Text('Ready notifications'),
+                  subtitle: const Text('Mobile order alerts'),
                   value: session.notifications,
-                  onChanged: (value) async {try{await session.saveNotifications(value);}catch(_){if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not save preference.')));}},
+                  onChanged: session.uid.isEmpty ? null : (value) async {
+                    final alerts = ref.read(mobileAlertsProvider);
+                    try {
+                      if (value && !await alerts.requestPermission()) {
+                        throw const ApiException('permission', 'Allow notifications in the device settings to receive Ready alerts.');
+                      }
+                      await session.saveNotifications(value);
+                      if (value) {
+                        await alerts.sync();
+                      } else {
+                        await alerts.unregister();
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(error is ApiException ? error.message : 'Could not update device alerts.'),
+                      ));
+                      }
+                    }
+                  },
                 ),
                 const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
@@ -72,6 +95,12 @@ class ProfileScreen extends ConsumerWidget {
                   title: const Text('Edit profile'),
                   onTap: () => context.pushNamed(AppRoute.editProfile.name),
                 ),
+                if (apiBaseUrl.isNotEmpty && access.asData?.value.admin != true)
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: const Text('Delete account'),
+                    onTap: () => context.pushNamed(AppRoute.deleteAccount.name),
+                  ),
                 const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
                   leading: const Icon(Icons.help_outline_rounded),
@@ -93,7 +122,15 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Gap.l),
           OutlinedButton.icon(
-            onPressed: Accounts.authSignOut,
+            onPressed: () async {
+              session.setNotifications(false);
+              try {
+                await ref.read(mobileAlertsProvider).unregister();
+              } catch (_) {
+                // Logging out is available even when the service is offline.
+              }
+              await Accounts.authSignOut();
+            },
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Log out'),
           ),

@@ -7,6 +7,19 @@ import 'package:material_ui/material_ui.dart';
 import 'support/catalog_app.dart';
 
 void main() {
+  for (final (role, expected) in [
+    (const AccountAccess(admin: true), findsOneWidget),
+    (const AccountAccess(hutId: 'MH'), findsNothing),
+    (const AccountAccess(), findsNothing),
+  ]) {
+    testWidgets('account ID visibility for admin=${role.admin}, hut=${role.hutId}', (tester) async {
+      await pumpCatalogApp(tester, access: role);
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Account ID:'), expected);
+    });
+  }
+
   testWidgets('offers customer signup and login-only staff portals', (tester) async {
     await tester.pumpWidget(AccountGate(
       userChanges: Stream<User?>.value(null),

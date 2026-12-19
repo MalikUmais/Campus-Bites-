@@ -39,12 +39,13 @@ class _TestCafeRepository extends MemoryCafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int minutes = 0,
   }) async {
     if (failFirstAdd) {
       failFirstAdd = false;
       throw const CafeDataException('Writes denied for the test catalog.');
     }
-    await super.add(name: name, location: location, open: open);
+    await super.add(name: name, location: location, open: open, minutes: minutes);
     final pending = pendingAdd;
     return pending == null
         ? const CafeWrite.saved()

@@ -41,10 +41,11 @@ class MemoryCafeRepository implements CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int minutes = 0,
   }) async {
     final id = 'cafe-${_nextId++}';
     _positions[id] = 1 - _nextId;
-    _save([Cafe(id, name.trim(), location.trim(), open, 0, published: published), ..._cafes]);
+    _save([Cafe(id, name.trim(), location.trim(), open, minutes, published: published), ..._cafes]);
     return const CafeWrite.saved();
   }
 
@@ -66,10 +67,12 @@ class MemoryCafeRepository implements CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int? minutes,
   }) => _update(
     id,
     (cafe) =>
-        cafe.copyWith(name: name.trim(), location: location.trim(), open: open, published: published),
+        Cafe(cafe.id, name.trim(), location.trim(), open, minutes ?? cafe.minutes,
+          favorite: cafe.favorite, published: published, createdAt: cafe.createdAt),
   );
 
   @override

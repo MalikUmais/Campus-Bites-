@@ -2,14 +2,15 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function verified() {
-      return request.auth != null && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.token.email_verified == true
+        && !exists(/databases/$(database)/documents/deletions/$(request.auth.uid));
     }
     function admin() {
       return verified() && exists(/databases/$(database)/documents/system/access)
         && get(/databases/$(database)/documents/system/access).data.superAdminUid == request.auth.uid;
     }
     match /system/access {
-      allow get: if verified();
+      allow get: if verified() && resource.data.superAdminUid == request.auth.uid;
     }
     function operatorFor(id) {
       return verified() && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
@@ -19,6 +20,7 @@ service cloud.firestore {
     match /roles/{uid} {
       allow get: if verified() && (request.auth.uid == uid || admin());
       allow create, update: if admin() && uid != request.auth.uid
+        && !exists(/databases/$(database)/documents/deletions/$(uid))
         && (!exists(/databases/$(database)/documents/roles/$(uid)) || resource.data.role == 'operator')
         && request.resource.data.keys().hasOnly(['role','hutId'])
         && request.resource.data.role == 'operator'
@@ -40,6 +42,38 @@ service cloud.firestore {
       allow update: if valid() && (admin() || (operatorFor(id) && resource.data.published == true
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open'])));
       allow delete: if admin();
+
+      match /menu/{itemId} {
+        function portionAt(portions, index) {
+          return portions.size() <= index || (
+            portions[index] is map
+            && portions[index].keys().hasOnly(['name', 'priceMinor'])
+            && portions[index].name is string
+            && portions[index].name.size() > 0 && portions[index].name.size() <= 48
+            && portions[index].priceMinor is int
+            && portions[index].priceMinor > 0 && portions[index].priceMinor <= 10000000
+          );
+        }
+        function validMenuItem() {
+          let m = request.resource.data;
+          return m.keys().hasOnly(['name', 'category', 'description', 'available', 'published', 'portions'])
+            && m.name is string && m.name.size() > 0 && m.name.size() <= 80
+            && m.category is string && m.category.size() > 0 && m.category.size() <= 48
+            && m.description is string && m.description.size() <= 500
+            && m.available is bool && m.published is bool
+            && m.portions is list && m.portions.size() > 0 && m.portions.size() <= 6
+            && portionAt(m.portions, 0) && portionAt(m.portions, 1)
+            && portionAt(m.portions, 2) && portionAt(m.portions, 3)
+            && portionAt(m.portions, 4) && portionAt(m.portions, 5);
+        }
+        allow read: if admin();
+        allow create, update: if admin() && validMenuItem()
+          && exists(/databases/$(database)/documents/huts/$(id));
+      }
+    }
+    match /orders/{id} {
+      allow read: if verified() && (resource.data.ownerUid == request.auth.uid
+        || admin() || operatorFor(resource.data.cafeId));
     }
     match /users/{uid}/favorites/{id} {
       allow read, delete: if verified() && request.auth.uid == uid;
@@ -54,7 +88,8 @@ service cloud.firestore {
     }
     match /users/{uid}/cafes/{cafeId} {
       function ownsCatalog() {
-        return request.auth != null && request.auth.uid == uid;
+        return request.auth != null && request.auth.uid == uid
+          && !exists(/databases/$(database)/documents/deletions/$(uid));
       }
 
       function validCafe() {

@@ -1,34 +1,91 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/account_access.dart';
 import 'cafe.dart';
 import 'cafe_repository.dart';
+import 'local_store.dart';
 
 class FirestoreCafeRepository implements CafeRepository {
-  FirestoreCafeRepository(FirebaseFirestore db,String uid,this.access)
-    : _cafes=db.collection('huts'), _favorites=db.collection('users').doc(uid).collection('favorites');
+  FirestoreCafeRepository(FirebaseFirestore db,String uid,this.access, {this.store})
+    : _cacheKey = 'catalog:$uid',
+      _cafes=db.collection('huts'), _favorites=db.collection('users').doc(uid).collection('favorites');
   final AccountAccess access;
+  final LocalStore? store;
+  final String _cacheKey;
   final CollectionReference<Map<String,dynamic>> _cafes, _favorites;
 
   @override
   Stream<List<Cafe>> watchAll() => Stream.multi((out){
     List<Cafe>? huts;
     Set<String>? favorites;
+    List<Cafe>? cached;
+    var loadedCache = store == null;
+    var serverCatalogue = false;
+    var serverFavorites = false;
+    var sawCatalogue = false;
+    var sawFavorites = false;
+    var stopped = false;
     void emit(){
+      if (!loadedCache || stopped) return;
+      if (!sawCatalogue && cached != null) {
+        out.add(cached!);
+        return;
+      }
       if(huts==null || favorites==null) return;
-      out.add([for(final hut in huts!) hut.copyWith(favorite:favorites!.contains(hut.id))]);
+      final rows = [for(final hut in huts!) hut.copyWith(
+        favorite: sawFavorites
+            ? favorites!.contains(hut.id)
+            : cached?.any((item) => item.id == hut.id && item.favorite) ?? false,
+      )];
+      out.add(rows);
+      if (serverCatalogue && serverFavorites && store != null) {
+        unawaited(store!.write(_cacheKey, [
+          for (final row in rows)
+            if (row.published) {
+              'id': row.id, 'name': row.name, 'location': row.location, 'open': row.open,
+              'minutes': row.minutes, 'favorite': row.favorite,
+            },
+        ]).catchError((Object _) {}));
+      }
+    }
+    if (store != null) {
+      unawaited(() async {
+        try {
+          final row = await store!.read(_cacheKey);
+          if (row != null) {
+            cached = [
+              for (final data in jsonDecode(row.body) as List)
+                Cafe(data['id'] as String, data['name'] as String, data['location'] as String,
+                  data['open'] as bool, data['minutes'] as int, favorite: data['favorite'] as bool),
+            ];
+          }
+        } catch (_) {
+          // Live catalogue reads still work when local storage is unavailable.
+        } finally {
+          loadedCache = true;
+          emit();
+        }
+      }());
     }
     final query = access.admin ? _cafes : _cafes.where('published',isEqualTo:true);
-    final a=query.snapshots().listen((snap){
+    final a=query.snapshots(includeMetadataChanges: true).listen((snap){
       try {
+        serverCatalogue = !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites;
+        sawCatalogue |= serverCatalogue || snap.metadata.hasPendingWrites || snap.docs.isNotEmpty;
         huts=snap.docs.map(_fromDocument).toList()..sort((a,b)=>(b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(a.createdAt?.millisecondsSinceEpoch ?? 0));
         emit();
       } catch(e){out.addError(_messageFor(e));}
     },onError:(Object e)=>out.addError(_messageFor(e)));
-    final b=_favorites.snapshots().listen((snap){favorites=snap.docs.map((d)=>d.id).toSet();emit();},onError:(Object e)=>out.addError(_messageFor(e)));
-    out.onCancel=()async{await a.cancel();await b.cancel();};
+    final b=_favorites.snapshots(includeMetadataChanges: true).listen((snap){
+      serverFavorites = !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites;
+      sawFavorites |= serverFavorites || snap.metadata.hasPendingWrites || snap.docs.isNotEmpty;
+      favorites=snap.docs.map((d)=>d.id).toSet();
+      emit();
+    },onError:(Object e)=>out.addError(_messageFor(e)));
+    out.onCancel=()async{stopped = true; await a.cancel();await b.cancel();};
   });
 
   @override
@@ -37,8 +94,9 @@ class FirestoreCafeRepository implements CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int minutes = 0,
   }) {
-    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), open, 0, published: published);
+    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), open, minutes, published: published);
     return _write(() => _cafes.doc(cafe.id).set(_documentFor(cafe)));
   }
 
@@ -49,11 +107,13 @@ class FirestoreCafeRepository implements CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int? minutes,
   }) => _write(
     () => _cafes.doc(id).update({
       if(access.admin) 'name': name.trim(),
       if(access.admin) 'location': location.trim(),
       if(access.admin) 'published': published,
+      if(access.admin && minutes != null) 'minutes': minutes,
       'open': open,
     }),
   );

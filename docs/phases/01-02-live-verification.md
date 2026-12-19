@@ -36,7 +36,7 @@ As super admin, use **Add café**, set the switches as shown, and save each caf�
 | QA Library Kiosk | Ground floor, main library | Off | On |
 | QA Staff Draft | West gate | Off | Off |
 
-The app creates `huts/{hutId}` with `name`, `location`, `open`, `published`, `minutes` (integer, initially `0`), and `createdAt` (timestamp). Copy the operator UID from Firebase Authentication or the operator's Profile. Open **QA Garden Hut > Café actions > Edit café**, enter the UID in **Operator account ID**, and select **Assign operator**. This writes `roles/{operatorUid}` with `role: operator` and `hutId: <Garden Hut ID>`; a UID can be assigned to one hut at a time.
+The app creates `huts/{hutId}` with `name`, `location`, `open`, `published`, `minutes` (integer, initially `0`), and `createdAt` (timestamp). Copy the operator UID from Firebase Console under **Authentication → Users**. Open **QA Garden Hut > Café actions > Edit café**, enter it in **Operator account ID**, and select **Assign operator**. Firestore stores one hut assignment per operator.
 
 ## 4. Verify and capture evidence
 

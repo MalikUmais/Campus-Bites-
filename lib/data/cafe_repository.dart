@@ -7,6 +7,7 @@ abstract interface class CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int minutes = 0,
   });
   Future<CafeWrite> update(
     String id, {
@@ -14,6 +15,7 @@ abstract interface class CafeRepository {
     required String location,
     required bool open,
     bool published = true,
+    int? minutes,
   });
   Future<CafeWrite> setFavorite(String id, bool favorite);
   Future<CafeWrite> remove(String id);

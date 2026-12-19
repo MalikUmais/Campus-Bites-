@@ -7,9 +7,11 @@ import '../../app/spacing.dart';
 import '../../data/accounts.dart';
 import '../../data/cafe.dart';
 import '../../data/cafe_catalog.dart';
+import '../../data/campus_api.dart';
 import '../widgets/cafe_delete.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/screen_body.dart';
+import 'menu_screens.dart';
 
 enum _CafeAction { edit, delete }
 
@@ -59,6 +61,29 @@ class CafeDetailsScreen extends ConsumerWidget {
           Text(!cafe.open ? 'Pickup unavailable' : cafe.minutes > 0
               ? 'Pickup in about ${cafe.minutes} min' : 'Open for pickup'),
         ]),
+        if (apiBaseUrl.isNotEmpty) ...[
+          const SizedBox(height: Gap.m),
+          Wrap(spacing: Gap.s, runSpacing: Gap.s, children: [
+            if (access?.admin == true) OutlinedButton.icon(
+              onPressed: () => context.pushNamed(AppRoute.manageMenu.name, pathParameters: {'cafeId': cafe.id}),
+              icon: const Icon(Icons.restaurant_menu),
+              label: const Text('Manage menu'),
+            ),
+            if (access?.canEdit(cafe.id) == true) OutlinedButton.icon(
+              onPressed: () => context.pushNamed(AppRoute.hutOrders.name, pathParameters: {'cafeId': cafe.id}),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Hut orders'),
+            ),
+            if (access != null && !access.admin && access.hutId == null) OutlinedButton.icon(
+              onPressed: () => context.pushNamed(AppRoute.cart.name),
+              icon: const Icon(Icons.shopping_cart_outlined),
+              label: const Text('Cart'),
+            ),
+          ]),
+          const SizedBox(height: Gap.m),
+          const FieldLabel('Menu'),
+          CafeMenu(cafe),
+        ],
       ]),
     );
   }

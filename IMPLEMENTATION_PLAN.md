@@ -1,5 +1,7 @@
 # Campus Bites implementation plan
 
+The [manual release guide](MANUAL_RELEASE.md) gives the current setup, deployment and device verification procedure. The phase briefs below record the project requirements.
+
 Use Chrome locally to build and test Campus Bites. Connect an Android phone after the ordering flow works in Chrome. The first release is Google Play internal testing. Keep the same Flutter and Dart codebase for iOS, with TestFlight optional.
 
 Start with one campus café. A customer signs in, browses the menu, adds items, places a **Pay at pickup** order, sees when it is ready, and scans a QR at the named campus pickup point. The central admin manages huts and menus. Each hut operator opens or closes its assigned hut and advances its orders.
@@ -9,7 +11,7 @@ Start with one campus café. A customer signs in, browses the menu, adds items, 
 From the repository root in **Bash**, run `flutter pub get` on a new checkout or after dependencies change. For a normal run:
 
 ```bash
-flutter run -d chrome --dart-define-from-file=.env
+flutter run -d chrome --web-hostname=localhost --web-port=7358 --dart-define-from-file=.env
 ```
 
 Use the [Phase 1 and 2 live walkthrough](docs/phases/01-02-live-verification.md) for Firebase provisioning, manual test records, and browser checks. The [Phase 2 architecture](docs/phases/02-accounts-and-roles.md#architecture) shows the current app, role flows, and planned service boundaries.

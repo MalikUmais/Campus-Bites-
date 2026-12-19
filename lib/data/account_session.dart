@@ -9,7 +9,7 @@ class AccountSession extends ChangeNotifier {
   final Future<void> Function(String)? persistName;
   final Future<void> Function(bool)? persistNotifications;
   String name;
-  bool notifications = true;
+  bool notifications = false;
 
   Future<void> saveName(String value) async {
     final trimmed = value.trim();

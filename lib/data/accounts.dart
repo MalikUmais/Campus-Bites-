@@ -1,20 +1,27 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/account_access.dart';
 
-final _superAdminUidProvider = StreamProvider<String?>((ref) => FirebaseFirestore
-    .instance.collection('system').doc('access').snapshots()
-    .map((doc) => doc.data()?['superAdminUid'] as String?));
-
 final accessProvider = StreamProvider<AccountAccess>((ref) async* {
   final uid = FirebaseAuth.instance.currentUser!.uid;
-  if (uid == await ref.watch(_superAdminUidProvider.future)) {
-    yield const AccountAccess(admin: true);
-    return;
+  final db = FirebaseFirestore.instance;
+  try {
+    final access = await db.collection('system').doc('access').get().timeout(const Duration(seconds: 4));
+    if (access.data()?['superAdminUid'] == uid) {
+      yield const AccountAccess(admin: true);
+      return;
+    }
+  } on FirebaseException catch (error) {
+    if (error.code != 'permission-denied' && error.code != 'unavailable') rethrow;
+  } on TimeoutException {
+    // Keep the public catalogue usable while Firestore is unreachable.
   }
-  yield* FirebaseFirestore.instance.collection('roles').doc(uid).snapshots().map((doc) {
+  yield const AccountAccess();
+  yield* db.collection('roles').doc(uid).snapshots().map((doc) {
     final data = doc.data();
     return AccountAccess(hutId: data?['role'] == 'operator' ? data!['hutId'] as String? : null);
   });

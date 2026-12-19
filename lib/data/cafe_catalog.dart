@@ -6,9 +6,16 @@ import 'accounts.dart';
 import 'cafe.dart';
 import 'cafe_repository.dart';
 import 'firestore_cafe_repository.dart';
+import 'campus_api.dart';
+import 'local_store.dart';
 
 final cafeRepositoryProvider = FutureProvider<CafeRepository>(
-  (ref) async => FirestoreCafeRepository(FirebaseFirestore.instance,FirebaseAuth.instance.currentUser!.uid,await ref.watch(accessProvider.future)),
+  (ref) async {
+    final store = apiBaseUrl.isEmpty ? null : ref.watch(localStoreProvider);
+    final access = await ref.watch(accessProvider.future);
+    return FirestoreCafeRepository(FirebaseFirestore.instance,
+      FirebaseAuth.instance.currentUser!.uid, access, store: store);
+  },
   retry: (_, _) => null,
 );
 

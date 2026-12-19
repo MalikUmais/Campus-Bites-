@@ -8,6 +8,8 @@ import '../../data/accounts.dart';
 import '../../data/cafe.dart';
 import '../../data/cafe_catalog.dart';
 import '../../data/account_session.dart';
+import '../../data/campus_api.dart';
+import '../../data/orders.dart';
 import '../widgets/cafe_card.dart';
 import '../widgets/cafe_catalog_status.dart';
 import '../widgets/cafe_delete.dart';
@@ -62,14 +64,43 @@ class HomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.add),
                 label: const Text('Add café'),
               ),
+              if (apiBaseUrl.isNotEmpty && access != null && !admin && access.hutId == null) ...[
+                OutlinedButton.icon(
+                  onPressed: () => context.pushNamed(AppRoute.cart.name),
+                  icon: const Icon(Icons.shopping_cart_outlined),
+                  label: const Text('Cart'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => context.pushNamed(AppRoute.orders.name),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('My orders'),
+                ),
+              ],
             ],
           ),
+          if (apiBaseUrl.isNotEmpty && access != null && !admin && access.hutId == null)
+            if (ref.watch(orderListProvider((field: 'ownerUid', id: session.uid)))
+                .asData?.value.where((order) => order.status != OrderStatus.collected).firstOrNull
+                case final latest?) ...[
+              const SizedBox(height: Gap.m),
+              Panel(child: ListTile(
+                title: Text(latest.cafeName),
+                subtitle: Text('Order ${latest.status.label.toLowerCase()}'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.pushNamed(AppRoute.order.name, pathParameters: {'orderId': latest.id}),
+              )),
+            ],
           if (access?.hutId case final hutId?) ...[
             const SizedBox(height: Gap.m),
             FilledButton.icon(
               onPressed: () => context.pushNamed(AppRoute.menu.name, pathParameters: {'cafeId': hutId}),
               icon: const Icon(Icons.storefront_outlined),
               label: const Text('My assigned hut'),
+            ),
+            if (apiBaseUrl.isNotEmpty) OutlinedButton.icon(
+              onPressed: () => context.pushNamed(AppRoute.hutOrders.name, pathParameters: {'cafeId': hutId}),
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('Hut orders'),
             ),
           ],
           const SizedBox(height: Gap.l),

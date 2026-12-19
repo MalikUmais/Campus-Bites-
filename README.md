@@ -1,14 +1,64 @@
 # Campus Bites
 
-A Flutter app for browsing university cafés and managing their availability. Phases 1 and 2 use live Firebase; menus and ordering are later phases.
+[![Verify](https://github.com/MalikUmais/Campus-Bites-/actions/workflows/verify.yml/badge.svg)](https://github.com/MalikUmais/Campus-Bites-/actions/workflows/verify.yml)
 
-Anyone can order using a valid email address in the planned account flow. The app uses verified Firebase email accounts. Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
+A Flutter app for ordering campus café food and paying at pickup. Customers browse the published menu, keep a cart, track their order, and collect it using a time-limited pickup code. Hut operators manage availability and advance their queue. The super admin manages cafés, menus, and operator assignments.
 
-## Run
+## Run and deploy
 
-From the repository root, run `flutter run -d chrome --dart-define-from-file=.env`.
+Copy `.env.example` to `.env`, then fill in your Firebase Web settings and API URL. Run these commands from the repository root.
 
-Follow the [live Firebase walkthrough](docs/phases/01-02-live-verification.md) to provision the sole super admin, publish the rules, and enter and verify café records. See the [Phase 2 architecture](docs/phases/02-accounts-and-roles.md#architecture) for the authentication and data flows.
+```powershell
+flutter pub get --enforce-lockfile
+flutter run -d chrome --web-hostname=localhost --web-port=7358 --dart-define-from-file=.env
+```
+
+The [manual release guide](MANUAL_RELEASE.md) covers Firebase roles and rules, the HTTPS API and cleanup job, the Chrome acceptance checks, the Android internal release, and the shared iOS build. The public [privacy policy](web/privacy.html) and [deletion page](web/delete-account.html) ship with the Flutter web build. The Play link can be added after the first internal release.
+
+## Local emulator development
+
+Install the Firebase CLI and JDK 25 or newer. Run these commands in three PowerShell terminals. The demo project provides isolated local data. Create test users in the app and open their verification links from the Auth emulator output. Add the super admin and hut records through the Emulator UI or an isolated test fixture.
+
+```powershell
+firebase.cmd emulators:start --only auth,firestore --project demo-campus-bites
+```
+
+```powershell
+Set-Location server
+dart pub get --enforce-lockfile
+$env:FIREBASE_PROJECT_ID = 'demo-campus-bites'
+$env:FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'
+$env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8081'
+dart run bin/server.dart
+```
+
+```powershell
+flutter run -d chrome --web-hostname=localhost --web-port=7358 --dart-define=USE_FIREBASE_EMULATORS=true --dart-define=FIREBASE_PROJECT_ID=demo-campus-bites --dart-define=FIREBASE_WEB_API_KEY=demo-key --dart-define=FIREBASE_WEB_APP_ID=1:123456789:web:campus --dart-define=FIREBASE_MESSAGING_SENDER_ID=123456789 --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+Run `flutter analyze`, `flutter test --coverage`, and `dart tool/check_coverage.dart` before submitting. On Bash, `firebase emulators:exec --only auth,firestore --project demo-campus-bites 'bash tool/test_server.sh'` runs the API and rules acceptance test. The emulators cover delivery targeting using a simulated FCM endpoint. Physical devices verify actual push delivery and camera permissions.
+
+## Stack
+
+Flutter and Material 3 provide the shared interface. GoRouter handles navigation and notification destinations. Riverpod connects live streams and repositories to screens and lets widget tests replace those dependencies. Cloud Firestore stores the shared catalogue, role assignments and live orders. A Dart HTTP service owns checkout, status transitions, pickup validation, and account deletion. Drift retains the last good menu and the cart by account. Freezed and JSON serialization decode the menu response. Firebase Auth verifies accounts and Firebase Cloud Messaging delivers Ready alerts.
+
+## Ordering evidence
+
+This Chrome run used Firebase emulators, the Dart API, and synthetic users. It verified cached menu access after blocking the API and reloading, cart persistence, checkout, and collection using the manual pickup fallback.
+
+| Cached menu | Collected order |
+| --- | --- |
+| <img src="docs/ordering/cached-menu.png" alt="Campus Bites menu with the cached label after blocking the local API" width="380"> | <img src="docs/ordering/collected-order.png" alt="Campus Bites order timeline showing Placed, Preparing, Ready and Collected" width="380"> |
+
+[Watch the Chrome ordering demo](docs/ordering/checkout-and-pickup.gif).
+
+| Data | Where it lives | User actions |
+| --- | --- | --- |
+| Cafés, menu items and portions | `huts/{id}` and its `menu` subcollection | The super admin edits and publishes. Staff opens or closes the assigned hut. Customers fetch published menus through the API. |
+| Menu cache and cart | Drift on the current device | Opening a menu retains its last valid response. Cart changes persist under the signed-in account. Confirmation clears the submitted cart. |
+| Orders and pickup | Firestore orders with private pickup records | The service snapshots the price at checkout. Staff advances Preparing and Ready. The account that placed the order confirms collection by scanning or entering its expiring code. |
+| Preferences and Ready alerts | Per-account settings and private device registrations | A customer opts in from Profile. The service targets registered installations and the app opens the matching order when an alert is tapped. |
+| Account deletion | Firebase Auth, Firestore and local storage | A fresh password confirmation starts cleanup. The service retries interruptions through the maintenance job. |
 
 ## Project structure
 
@@ -25,16 +75,23 @@ lib/
     cafe_catalog.dart
     cafe_repository.dart
     firestore_cafe_repository.dart
+    campus_api.dart
+    menu_repository.dart
+    cart_repository.dart
+    orders.dart
+  domain/
   presentation/
     screens/
     widgets/
+server/
+  bin/server.dart
 ```
 
 Each screen has its own file. The shared widgets include `AppCard` and `PrimaryButton`.
 
 ## Screens
 
-The screenshots, event and layout tables below record the original lab prototype. They are design evidence, not a list of current features. The live app no longer exposes sample menus or ordering screens.
+These screenshots and the event and layout tables record the original lab prototype. The ordering implementation now uses the Firebase and API data described above.
 
 ### Welcome
 
