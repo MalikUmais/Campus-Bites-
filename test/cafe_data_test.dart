@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:campus_bites/data/accounts.dart';
+import 'package:campus_bites/domain/account_access.dart';
 
 import 'package:campus_bites/app/router.dart';
 import 'package:campus_bites/data/cafe.dart';
@@ -36,6 +38,7 @@ class _TestCafeRepository extends MemoryCafeRepository {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   }) async {
     if (failFirstAdd) {
       failFirstAdd = false;
@@ -59,13 +62,13 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
+        overrides: [accessProvider.overrideWith((ref)=>Stream.value(const AccountAccess(admin:true))),
           cafeRepositoryProvider.overrideWith((ref) => startup.future),
         ],
         child: const CampusBitesApp(),
       ),
     );
-    final router = GoRouter.of(tester.element(find.text('Get started')));
+    final router = GoRouter.of(tester.element(find.text('Search cafés')));
     router.goNamed(AppRoute.home.name);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -114,11 +117,11 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [cafeRepositoryProvider.overrideWith((ref) async => repo)],
+        overrides: [accessProvider.overrideWith((ref)=>Stream.value(const AccountAccess(admin:true))),cafeRepositoryProvider.overrideWith((ref) async => repo)],
         child: const CampusBitesApp(),
       ),
     );
-    final router = GoRouter.of(tester.element(find.text('Get started')));
+    final router = GoRouter.of(tester.element(find.text('Search cafés')));
     router.goNamed(AppRoute.home.name);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add café'));

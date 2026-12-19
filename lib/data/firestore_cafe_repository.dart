@@ -1,67 +1,44 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 
-import '../firebase_options.dart';
+import '../domain/account_access.dart';
 import 'cafe.dart';
 import 'cafe_repository.dart';
 
 class FirestoreCafeRepository implements CafeRepository {
-  FirestoreCafeRepository(FirebaseFirestore firestore, String userId)
-    : _cafes = firestore.collection('users').doc(userId).collection('cafes');
-
-  final CollectionReference<Map<String, dynamic>> _cafes;
-
-  static Future<FirestoreCafeRepository> connect() async {
-    try {
-      final app = Firebase.apps.isEmpty
-          ? await Firebase.initializeApp(
-              options: DefaultFirebaseOptions.currentPlatform,
-            )
-          : Firebase.app();
-      final auth = FirebaseAuth.instanceFor(app: app);
-      // The first auth event includes any session restored from device storage.
-      final restored = await auth.authStateChanges().first.timeout(
-        const Duration(seconds: 15),
-      );
-      final user =
-          restored ??
-          (await auth.signInAnonymously().timeout(const Duration(seconds: 15)))
-              .user;
-      if (user == null) {
-        throw const CafeDataException(
-          'Firebase did not return a signed-in user. Try again.',
-        );
-      }
-      return FirestoreCafeRepository(
-        FirebaseFirestore.instanceFor(app: app),
-        user.uid,
-      );
-    } catch (error) {
-      throw _messageFor(error);
-    }
-  }
+  FirestoreCafeRepository(FirebaseFirestore db,String uid,this.access)
+    : _cafes=db.collection('huts'), _favorites=db.collection('users').doc(uid).collection('favorites');
+  final AccountAccess access;
+  final CollectionReference<Map<String,dynamic>> _cafes, _favorites;
 
   @override
-  Stream<List<Cafe>> watchAll() => _cafes
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map(
-        (snapshot) => List<Cafe>.unmodifiable(snapshot.docs.map(_fromDocument)),
-      )
-      .handleError((Object error, StackTrace stack) {
-        Error.throwWithStackTrace(_messageFor(error), stack);
-      });
+  Stream<List<Cafe>> watchAll() => Stream.multi((out){
+    List<Cafe>? huts;
+    Set<String>? favorites;
+    void emit(){
+      if(huts==null || favorites==null) return;
+      out.add([for(final hut in huts!) hut.copyWith(favorite:favorites!.contains(hut.id))]);
+    }
+    final query = access.admin ? _cafes : _cafes.where('published',isEqualTo:true);
+    final a=query.snapshots().listen((snap){
+      try {
+        huts=snap.docs.map(_fromDocument).toList()..sort((a,b)=>(b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(a.createdAt?.millisecondsSinceEpoch ?? 0));
+        emit();
+      } catch(e){out.addError(_messageFor(e));}
+    },onError:(Object e)=>out.addError(_messageFor(e)));
+    final b=_favorites.snapshots().listen((snap){favorites=snap.docs.map((d)=>d.id).toSet();emit();},onError:(Object e)=>out.addError(_messageFor(e)));
+    out.onCancel=()async{await a.cancel();await b.cancel();};
+  });
 
   @override
   Future<CafeWrite> add({
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   }) {
-    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), open, 0);
+    final cafe = Cafe(_cafes.doc().id, name.trim(), location.trim(), open, 0, published: published);
     return _write(() => _cafes.doc(cafe.id).set(_documentFor(cafe)));
   }
 
@@ -71,17 +48,19 @@ class FirestoreCafeRepository implements CafeRepository {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   }) => _write(
     () => _cafes.doc(id).update({
-      'name': name.trim(),
-      'location': location.trim(),
+      if(access.admin) 'name': name.trim(),
+      if(access.admin) 'location': location.trim(),
+      if(access.admin) 'published': published,
       'open': open,
     }),
   );
 
   @override
   Future<CafeWrite> setFavorite(String id, bool favorite) =>
-      _write(() => _cafes.doc(id).update({'favorite': favorite}));
+      _write(() => favorite ? _favorites.doc(id).set({'saved':true}) : _favorites.doc(id).delete());
 
   @override
   Future<CafeWrite> remove(String id) => _write(() => _cafes.doc(id).delete());
@@ -96,14 +75,14 @@ class FirestoreCafeRepository implements CafeRepository {
     final location = data['location'];
     final open = data['open'];
     final minutes = data['minutes'];
-    final favorite = data['favorite'];
+    final published = data['published'];
     final createdAt = data['createdAt'];
     if (name is! String ||
         name.trim().isEmpty ||
         location is! String ||
         open is! bool ||
         minutes is! int ||
-        favorite is! bool ||
+        published is! bool ||
         (createdAt != null && createdAt is! Timestamp)) {
       throw const CafeDataException(
         'A café document has invalid fields. Check the schema in the project guide.',
@@ -115,7 +94,7 @@ class FirestoreCafeRepository implements CafeRepository {
       location,
       open,
       minutes,
-      favorite: favorite,
+      published: published,
       createdAt: (createdAt as Timestamp?)?.toDate(),
     );
   }
@@ -125,7 +104,7 @@ class FirestoreCafeRepository implements CafeRepository {
     'location': cafe.location,
     'open': cafe.open,
     'minutes': cafe.minutes,
-    'favorite': cafe.favorite,
+    'published': cafe.published,
     'createdAt': cafe.createdAt == null
         ? FieldValue.serverTimestamp()
         : Timestamp.fromDate(cafe.createdAt!),
@@ -169,7 +148,7 @@ class FirestoreCafeRepository implements CafeRepository {
         ),
         'operation-not-allowed' ||
         'admin-restricted-operation' => const CafeDataException(
-          'Enable Anonymous sign-in in Firebase Authentication and retry.',
+          'Check the sign-in provider in Firebase Authentication and retry.',
         ),
         'network-request-failed' || 'unavailable' => const CafeDataException(
           'Firebase is unreachable. Check your connection and retry.',

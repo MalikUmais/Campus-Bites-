@@ -17,7 +17,9 @@ class UnavailableScreen extends StatelessWidget {
     body: EmptyMessage(
       icon: Icons.search_off_outlined,
       title: missingCafe ? 'Café not found' : 'Page unavailable',
-      message: 'This café, item, or order is unavailable in the demo.',
+        message: missingCafe
+          ? 'This café is no longer available or has not been published.'
+          : 'This link does not point to an available page.',
       actions: [
         PrimaryButton(
           label: 'Back to home',

@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../app/spacing.dart';
+import '../../data/accounts.dart';
 import '../../data/cafe.dart';
 import '../../data/cafe_catalog.dart';
-import '../../data/demo_session.dart';
+import '../../data/account_session.dart';
 import '../widgets/cafe_card.dart';
 import '../widgets/cafe_catalog_status.dart';
 import '../widgets/cafe_delete.dart';
@@ -18,9 +19,10 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider).asData?.value;
+    final admin = access?.admin ?? false;
     final cafes = ref.watch(cafeCatalogProvider);
-    final demo = SessionScope.of(context);
-    final active = demo.active.firstOrNull;
+    final session = SessionScope.of(context);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -35,13 +37,12 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
-        actions: const [CartButton()],
       ),
       body: ScreenBody(
         maxWidth: 960,
         children: [
           Text(
-            'Hi, ${demo.name.split(' ').first}',
+            admin ? 'Hut management' : access?.hutId != null ? 'Hut staff' : 'Hi, ${session.name.split(' ').first}',
             style: theme.textTheme.headlineLarge,
           ),
           const SizedBox(height: Gap.s),
@@ -54,34 +55,21 @@ class HomeScreen extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () => context.pushNamed(AppRoute.search.name),
                 icon: const Icon(Icons.search_rounded),
-                label: const Text('Search food or cafés'),
+                label: const Text('Search cafés'),
               ),
-              FilledButton.icon(
+              if (admin) FilledButton.icon(
                 onPressed: () => context.pushNamed(AppRoute.addCafe.name),
                 icon: const Icon(Icons.add),
                 label: const Text('Add café'),
               ),
             ],
           ),
-          if (active != null) ...[
+          if (access?.hutId case final hutId?) ...[
             const SizedBox(height: Gap.m),
-            Panel(
-              child: Row(
-                children: [
-                  const Icon(Icons.schedule_rounded),
-                  const SizedBox(width: Gap.s),
-                  Expanded(
-                    child: Text('Order #${active.id} · ${active.stage.label}'),
-                  ),
-                  TextButton(
-                    onPressed: () => context.pushNamed(
-                      AppRoute.orderStatus.name,
-                      pathParameters: {'orderId': '${active.id}'},
-                    ),
-                    child: const Text('Track'),
-                  ),
-                ],
-              ),
+            FilledButton.icon(
+              onPressed: () => context.pushNamed(AppRoute.menu.name, pathParameters: {'cafeId': hutId}),
+              icon: const Icon(Icons.storefront_outlined),
+              label: const Text('My assigned hut'),
             ),
           ],
           const SizedBox(height: Gap.l),
@@ -91,8 +79,8 @@ class HomeScreen extends ConsumerWidget {
             loading: () => const CafeCatalogLoading(),
             error: (error, _) => CafeCatalogError(error),
             data: (rows) => rows.isEmpty
-                ? const Panel(
-                    child: Text('No cafés yet. Tap Add café to add one.'),
+                ? Panel(
+                    child: Text(admin ? 'No cafés yet. Tap Add café to add one.' : 'No published cafés yet.'),
                   )
                 : _CafeGrid(rows),
           ),
@@ -129,7 +117,7 @@ class _CafeGrid extends ConsumerWidget {
                 width: cardWidth,
                 child: Dismissible(
                   key: ValueKey('delete-${cafe.id}'),
-                  direction: DismissDirection.endToStart,
+                  direction: ref.watch(accessProvider).asData?.value.admin == true ? DismissDirection.endToStart : DismissDirection.none,
                   confirmDismiss: (_) async {
                     if (await confirmCafeDeletion(context, cafe) &&
                         context.mounted) {

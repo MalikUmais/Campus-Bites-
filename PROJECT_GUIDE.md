@@ -4,22 +4,22 @@ Campus Bites is a Flutter capstone prototype for finding university cafés, choo
 
 This guide records the lab prototype. The development plan starts with local Chrome testing and ends with Android device testing and release. [Implementation plan](IMPLEMENTATION_PLAN.md)
 
-## What we have built
+**Current setup:** Follow the [live Firebase walkthrough](docs/phases/01-02-live-verification.md) for Firebase configuration, role provisioning, and manual test data. See the [Phase 2 architecture](docs/phases/02-accounts-and-roles.md#architecture) for current flows. The sections below record the earlier anonymous Phase 1 build and do not describe how to configure the current checkout.
+
+## Phase 1 lab record
 
 - **Screens and navigation.** The app includes Welcome, Login, Sign-up, Home, Search, Café Menu, Item Details, Cart, Checkout, Order Confirmation, Order Status, My Orders, and Profile. The [README](README.md#screens) includes the original sketch comparisons and responsive layout evidence.
 - **Café catalog.** Home and Search use one Riverpod stream. In Firebase mode, the repository reads and writes Cloud Firestore at `users/{uid}/cafes/{cafeId}`. Adding, editing, favoriting, deleting, and undoing use the same repository. Home shows loading, empty, and retryable error states. A rejected save leaves the form and its values open.
 - **Ordering and profile demo.** The app can customize an item, update a cart, select pickup and a payment option, place a sample order, and edit the demo profile. Food menus use bundled sample data. Cart, orders, and profile changes remain in memory.
 - **Catalogue access.** The app restores or creates an anonymous Firebase session for the current lab. Customer email forms are still prototypes.
 
-## Run in Chrome
+## Historical Phase 1 Setup
 
 Use Flutter 3.50.1 with Dart 3.14.0, or a compatible Flutter/Dart SDK, and Google Chrome for local testing.
 
 Run from the repository root in Bash. Run `flutter pub get` on a new checkout or when dependencies change.
 
-```bash
-flutter run -d chrome
-```
+For the current checkout, use `flutter run -d chrome --dart-define-from-file=.env` instead.
 
 Select **Get started → Open cloud catalog** and use **Add café** to create a record for the current Firebase user.
 
@@ -42,14 +42,7 @@ firebase projects:list
 dart pub global activate flutterfire_cli
 ```
 
-The generated options in this checkout include Web. Verify that the Web options reference the team project. If you need to regenerate them for Chrome, run this command from the project folder with the team project ID.
-
-```bash
-PROJECT_ID='YOUR_FIREBASE_PROJECT_ID'
-dart pub global run flutterfire_cli:flutterfire configure --project="$PROJECT_ID" --platforms=web --out=lib/firebase_options.dart
-```
-
-Stop Flutter and restart it after regenerating the options. The release phase in the implementation plan covers selecting Android alongside Web. [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup)
+The old build generated options using FlutterFire. The current checkout reads its Web settings from `.env`; do not overwrite [the current options loader](lib/firebase_options.dart) with generated output.
 
 ### 3. Publish the café security rules
 
@@ -69,9 +62,7 @@ For persistence checks, run the local server with a fixed hostname and port, the
 
 Firestore is the default catalogue in Chrome and in the IDE.
 
-```bash
-flutter run -d web-server --web-hostname=localhost --web-port=7357
-```
+Use the [current browser command](docs/phases/01-02-live-verification.md#2-run-locally) to run this checkout.
 
 Open `http://localhost:7357` in Chrome and select **Get started → Open cloud catalog**. On first use, the app signs in anonymously and a new user will see an empty catalog.
 
@@ -115,6 +106,6 @@ The Add and Edit café forms both include an **Open for pickup** switch. New caf
 | Commit checkpoints | The Git history records repository setup, screen wiring, and the final `lab-data` checkpoint. |
 | Live setup and evidence | Live add, restart persistence, availability edit, and delete were checked in Chrome. [Restart evidence](docs/data/home-firebase-live.png). |
 
-## What remains for later labs
+## Remaining Work After Phase 1
 
-Connect the food menu, cart, checkout orders, order status, and profile to persistent data. Add permanent email accounts, Pay at pickup checkout, notifications, and QR scanning. The Firestore change in this lab covers the café catalog and its favorites.
+Phase 2 added permanent accounts, profile persistence, and the shared catalogue. The roadmap schedules live menus, cart, checkout, order status, notifications and QR scanning separately.

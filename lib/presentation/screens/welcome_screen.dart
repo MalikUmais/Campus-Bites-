@@ -26,13 +26,25 @@ class WelcomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: Gap.s),
         const Text(
-          'Order ahead from your campus cafés.',
+          'Browse campus cafés and check availability.',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Gap.l),
         PrimaryButton(
-          label: 'Get started',
+          label: 'Customer login',
           onPressed: () => context.pushNamed(AppRoute.login.name),
+        ),
+        OutlinedButton(
+          onPressed: () => context.pushNamed(AppRoute.signUp.name),
+          child: const Text('Create customer account'),
+        ),
+        TextButton(
+          onPressed: () => context.pushNamed(AppRoute.login.name, queryParameters: {'portal': 'hut'}),
+          child: const Text('Hut staff login'),
+        ),
+        TextButton(
+          onPressed: () => context.pushNamed(AppRoute.login.name, queryParameters: {'portal': 'admin'}),
+          child: const Text('Super admin login'),
         ),
       ],
     ),

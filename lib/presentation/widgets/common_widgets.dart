@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'screen_body.dart';
 import '../../app/spacing.dart';
 import '../../app/router.dart';
-import '../../data/demo_session.dart';
 import '../../app/theme.dart';
 
 class BrandMark extends StatelessWidget {
@@ -110,39 +109,6 @@ class Tag extends StatelessWidget {
   );
 }
 
-class FoodPlaceholder extends StatelessWidget {
-  const FoodPlaceholder({super.key, this.foodId, this.hero = false});
-  final String? foodId;
-  final bool hero;
-
-  @override
-  Widget build(BuildContext context) {
-    final icon = switch (foodId) {
-      'chai' => Icons.coffee_outlined,
-      'naan' || 'roll' => Icons.lunch_dining_outlined,
-      'biryani' => Icons.rice_bowl_outlined,
-      'bhujia' => Icons.local_dining_outlined,
-      _ => Icons.storefront_outlined,
-    };
-    return AspectRatio(
-      aspectRatio: hero ? 2.1 : 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: hero ? context.campusColors.sage : context.campusColors.oat,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Center(
-          child: Icon(
-            icon,
-            color: context.campusColors.olive,
-            size: hero ? 52 : 26,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class CampusNav extends StatelessWidget {
   const CampusNav(this.selected, {super.key});
   final int selected;
@@ -158,61 +124,11 @@ class CampusNav extends StatelessWidget {
         label: 'Home',
       ),
       NavigationDestination(
-        icon: Icon(Icons.receipt_long_outlined),
-        label: 'Orders',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.shopping_bag_outlined),
-        selectedIcon: Icon(Icons.shopping_bag),
-        label: 'Cart',
-      ),
-      NavigationDestination(
         icon: Icon(Icons.person_outline_rounded),
         selectedIcon: Icon(Icons.person_rounded),
         label: 'Profile',
       ),
     ],
-  );
-}
-
-class CartButton extends StatelessWidget {
-  const CartButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final count = SessionScope.of(context).count;
-    return IconButton(
-      tooltip: 'Open cart ($count items)',
-      onPressed: () => goToTab(context, 2),
-      icon: Badge.count(
-        count: count,
-        isLabelVisible: count > 0,
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        textColor: Theme.of(context).colorScheme.onPrimary,
-        child: const Icon(Icons.shopping_bag_outlined),
-      ),
-    );
-  }
-}
-
-class BottomAction extends StatelessWidget {
-  const BottomAction({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.campusColors.paper,
-    child: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.s),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SizedBox(width: double.infinity, child: child),
-        ),
-      ),
-    ),
   );
 }
 
@@ -257,42 +173,6 @@ class EmptyMessage extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class QuantityControl extends StatelessWidget {
-  const QuantityControl({
-    super.key,
-    required this.quantity,
-    required this.onMinus,
-    required this.onPlus,
-  });
-  final int quantity;
-  final VoidCallback? onMinus;
-  final VoidCallback onPlus;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.campusColors.oat,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Decrease quantity',
-          onPressed: onMinus,
-          icon: const Icon(Icons.remove, size: 18),
-        ),
-        Text('$quantity', style: const TextStyle(fontWeight: FontWeight.w800)),
-        IconButton(
-          tooltip: 'Increase quantity',
-          onPressed: onPlus,
-          icon: const Icon(Icons.add, size: 18),
-        ),
-      ],
-    ),
   );
 }
 

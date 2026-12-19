@@ -19,8 +19,8 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpCatalogApp(tester);
-      await tap(tester, find.text('Get started'));
-      await tap(tester, find.text('Open cloud catalog'));
+
+
       await tap(tester, find.text('Add café'));
       await tap(tester, find.text('Save'));
       expect(find.text('Enter a café name'), findsOneWidget);
@@ -40,7 +40,7 @@ void main() {
         find.byTooltip('Remove Student Centre from favorites'),
         findsOneWidget,
       );
-      final search = find.text('Search food or cafés');
+      final search = find.text('Search cafés');
       await tester.scrollUntilVisible(
         search,
         -140,
@@ -66,7 +66,7 @@ void main() {
         'Student Centre',
       );
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile,'Open for pickup')).value,
         isTrue,
       );
       await tap(tester, find.text('Open for pickup'));
@@ -79,7 +79,7 @@ void main() {
       await tap(tester, find.byTooltip('Café actions'));
       await tap(tester, find.text('Edit café'));
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile,'Open for pickup')).value,
         isFalse,
       );
       await tester.pageBack();
@@ -112,8 +112,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       await pumpCatalogApp(tester);
-      await tap(tester, find.text('Get started'));
-      await tap(tester, find.text('Open cloud catalog'));
+
+
       expect(find.text('Student Commons'), findsNothing);
       expect(find.text('Majeed Huts'), findsOneWidget);
     },

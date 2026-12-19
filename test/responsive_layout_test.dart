@@ -1,6 +1,4 @@
 import 'package:campus_bites/app/router.dart';
-import 'package:campus_bites/data/demo_session.dart';
-import 'package:campus_bites/data/sample_data.dart';
 
 import 'support/catalog_app.dart';
 
@@ -16,15 +14,8 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await pumpCatalogApp(tester);
-      final context = tester.element(find.text('Get started'));
+        final context = tester.element(find.text('Search cafés'));
       final router = GoRouter.of(context);
-      final demo = context
-          .getInheritedWidgetOfExactType<SessionScope>()!
-          .notifier!;
-      final cafe = sampleCafes.first;
-      demo.add(cafe, menus[cafe.id]!.first, 'Full', '', 1);
-      final order = demo.placeOrder('In about 15 min', 'Cash on pickup')!;
-      demo.add(cafe, menus[cafe.id]!.first, 'Full', '', 1);
 
       final routes = [
         '/',
@@ -37,13 +28,6 @@ void main() {
         '/cafes/MH/edit',
         '/cafes/LC',
         '/cafes/missing',
-        '/cafes/MH/items/biryani',
-        '/cafes/MH/items/missing',
-        '/cart',
-        '/checkout',
-        '/orders/${order.id}/confirmation',
-        '/orders/6767',
-        '/orders',
         '/profile',
         '/profile/edit',
       ];
@@ -64,7 +48,7 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await pumpCatalogApp(tester);
-    final router = GoRouter.of(tester.element(find.text('Get started')));
+    final router = GoRouter.of(tester.element(find.text('Search cafés')));
     router.goNamed(AppRoute.home.name);
     await tester.pumpAndSettle();
     expect(

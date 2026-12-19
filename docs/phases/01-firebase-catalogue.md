@@ -13,14 +13,12 @@ Home and Search consume one Riverpod stream. Add, edit, open or close for pickup
 3. Keep drafts open after rejected saves. Retry a failed read and restore the same document ID on Undo. A fresh user with no documents sees the Add café prompt.
 4. Update the Data Map and setup instructions. Keep the remaining menu, profile, and ordering prototypes labeled until their respective phases.
 
-## Bash commands
+## Run the Current Checkout
 
-```bash
-flutter run -d chrome
-```
+The original private catalogue is historical. Use the [combined live walkthrough](01-02-live-verification.md) to verify the same catalogue actions on the shared Phase 2 catalogue. Private records are not auto-published.
 
 ## Acceptance and evidence
 
-Run `flutter test` for the widget workflow, error, pending write, and layout cases. For live evidence, use `flutter run -d web-server --web-hostname=localhost --web-port=7357` and open that address in a regular Chrome profile. Add a uniquely named café, verify its actual UID/document in Firestore, fully stop and restart Flutter, and check the same café returns. Edit its location, favorite and search for it, then delete and Undo. Record the Home list and matching console document without exposing personal account details. Local tests and a successful connection alone do not establish live restart persistence.
+Run `flutter test` for the widget workflow, error, pending write, and layout cases. For new live evidence, follow the combined walkthrough. Record Home and the matching Firestore document without exposing account details. Local tests and a successful connection alone do not establish live restart persistence.
 
 [Implementation roadmap](../../IMPLEMENTATION_PLAN.md)

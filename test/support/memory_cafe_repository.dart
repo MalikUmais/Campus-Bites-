@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:campus_bites/data/cafe.dart';
 import 'package:campus_bites/data/cafe_repository.dart';
-import 'package:campus_bites/data/sample_data.dart' show sampleCafes;
+const sampleCafes = [
+  Cafe('MH', 'Majeed Huts', 'Near the basketball ground', true, 15),
+  Cafe('BH', 'Bio Huts', 'Near the IT department', true, 12),
+  Cafe('LC', 'Library Café', 'Next to the main library', false, 0),
+];
 
 class MemoryCafeRepository implements CafeRepository {
   MemoryCafeRepository({List<Cafe> seed = sampleCafes})
@@ -36,10 +40,11 @@ class MemoryCafeRepository implements CafeRepository {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   }) async {
     final id = 'cafe-${_nextId++}';
     _positions[id] = 1 - _nextId;
-    _save([Cafe(id, name.trim(), location.trim(), open, 0), ..._cafes]);
+    _save([Cafe(id, name.trim(), location.trim(), open, 0, published: published), ..._cafes]);
     return const CafeWrite.saved();
   }
 
@@ -60,10 +65,11 @@ class MemoryCafeRepository implements CafeRepository {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   }) => _update(
     id,
     (cafe) =>
-        cafe.copyWith(name: name.trim(), location: location.trim(), open: open),
+        cafe.copyWith(name: name.trim(), location: location.trim(), open: open, published: published),
   );
 
   @override

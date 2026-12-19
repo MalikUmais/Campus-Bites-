@@ -6,6 +6,7 @@ class Cafe {
     this.open,
     this.minutes, {
     this.favorite = false,
+    this.published = true,
     this.createdAt,
   });
 
@@ -15,6 +16,7 @@ class Cafe {
   final bool open;
   final int minutes;
   final bool favorite;
+  final bool published;
   final DateTime? createdAt;
 
   String get initials => id.length <= 2
@@ -26,7 +28,7 @@ class Cafe {
             .map((word) => String.fromCharCode(word.runes.first).toUpperCase())
             .join();
 
-  Cafe copyWith({String? name, String? location, bool? favorite, bool? open}) =>
+  Cafe copyWith({String? name, String? location, bool? favorite, bool? open, bool? published}) =>
       Cafe(
         id,
         name ?? this.name,
@@ -34,6 +36,7 @@ class Cafe {
         open ?? this.open,
         minutes,
         favorite: favorite ?? this.favorite,
+        published: published ?? this.published,
         createdAt: createdAt,
       );
 }

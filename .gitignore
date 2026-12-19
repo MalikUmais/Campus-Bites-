@@ -50,6 +50,9 @@ app.*.map.json
 # Local credentials and Firebase CLI state
 .env
 .env.*
+!.env.example
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
 *.jks
 *.keystore
 key.properties
@@ -59,3 +62,5 @@ key.properties
 .firebase/
 .firebaserc
 firebase-debug.log*
+firestore-debug.log
+ui-debug.log

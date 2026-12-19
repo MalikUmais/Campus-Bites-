@@ -4,15 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../data/cafe_catalog.dart';
-import '../../data/sample_data.dart';
+import '../../data/cafe.dart';
 import 'app_card.dart';
 import 'cafe_feedback.dart';
 
 class CafeCard extends ConsumerWidget {
-  const CafeCard(this.cafe, {super.key, this.query = ''});
+  const CafeCard(this.cafe, {super.key});
 
   final Cafe cafe;
-  final String query;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,7 +55,6 @@ class CafeCard extends ConsumerWidget {
       onTap: () => context.pushNamed(
         AppRoute.menu.name,
         pathParameters: {'cafeId': cafe.id},
-        queryParameters: {if (query.isNotEmpty) 'q': query},
       ),
     );
   }

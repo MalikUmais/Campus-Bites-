@@ -6,12 +6,14 @@ abstract interface class CafeRepository {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   });
   Future<CafeWrite> update(
     String id, {
     required String name,
     required String location,
     required bool open,
+    bool published = true,
   });
   Future<CafeWrite> setFavorite(String id, bool favorite);
   Future<CafeWrite> remove(String id);

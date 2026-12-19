@@ -1,11 +1,13 @@
-import '../widgets/email_validator.dart';
 
+
+import 'package:firebase_auth/firebase_auth.dart';
+import '../widgets/email_validator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/screen_body.dart';
 import '../../app/spacing.dart';
-import '../../data/demo_session.dart';
+import '../../data/account_session.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/primary_button.dart';
 
@@ -19,6 +21,7 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _name;
   late final TextEditingController _email;
+  bool _saving=false;
   final _form = GlobalKey<FormState>();
 
   @override
@@ -62,10 +65,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: Gap.m),
           PrimaryButton(
             label: 'Save changes',
-            onPressed: () {
+            onPressed: _saving ? null : () async {
               if (!_form.currentState!.validate()) return;
-              SessionScope.of(context).updateProfile(_name.text, _email.text);
-              context.pop();
+              final session=SessionScope.of(context);
+              final newEmail=_email.text.trim();
+              final changed=newEmail != session.email;
+              setState(()=>_saving=true);
+              try {
+                if(changed) await FirebaseAuth.instance.currentUser!.verifyBeforeUpdateEmail(newEmail);
+                await session.saveName(_name.text);
+                if(context.mounted){
+                  if(changed) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Check the new inbox to confirm your email change.')));
+                  context.pop();
+                }
+              } on FirebaseAuthException catch(e){
+                if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message ?? e.code)));
+              } finally {if(mounted)setState(()=>_saving=false);}
             },
           ),
         ],

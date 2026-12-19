@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/screen_body.dart';
 import '../../app/spacing.dart';
-import '../../data/sample_data.dart';
+import '../../data/cafe.dart';
 import '../../data/cafe_catalog.dart';
 import '../widgets/cafe_card.dart';
 import '../widgets/cafe_catalog_status.dart';
@@ -28,7 +28,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Search & filter'),
-        actions: const [CartButton()],
       ),
       body: ScreenBody(
         children: [
@@ -36,7 +35,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             onChanged: (value) => setState(() => _query = value),
             textInputAction: TextInputAction.search,
             decoration: const InputDecoration(
-              hintText: 'Search food or cafés',
+              hintText: 'Search name or location',
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
@@ -70,10 +69,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 (cafe) =>
                     (!_openOnly || cafe.open) &&
                     (!_favoritesOnly || cafe.favorite) &&
-                    (_matchesCafe(cafe, query) ||
-                        (menus[cafe.id] ?? const []).any(
-                          (food) => food.name.toLowerCase().contains(query),
-                        )),
+                    _matchesCafe(cafe, query),
               );
               return Column(
                 children: [
@@ -82,10 +78,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   for (final cafe in results)
                     Padding(
                       padding: const EdgeInsets.only(bottom: Gap.s),
-                      child: CafeCard(
-                        cafe,
-                        query: _matchesCafe(cafe, query) ? '' : _query.trim(),
-                      ),
+                      child: CafeCard(cafe),
                     ),
                 ],
               );

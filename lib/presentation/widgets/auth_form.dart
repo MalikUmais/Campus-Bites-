@@ -6,13 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'screen_body.dart';
 import '../../app/spacing.dart';
 import '../../app/router.dart';
-import '../../data/demo_session.dart';
+import '../../data/accounts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'common_widgets.dart';
 import 'primary_button.dart';
 
 class AuthForm extends StatefulWidget {
-  const AuthForm({super.key, this.signUp = false});
+  const AuthForm({super.key, this.signUp = false, this.staffTitle});
   final bool signUp;
+  final String? staffTitle;
 
   @override
   State<AuthForm> createState() => _AuthFormState();
@@ -35,10 +37,53 @@ class _AuthFormState extends State<AuthForm> {
     super.dispose();
   }
 
-  void _enter() {
-    if (!_form.currentState!.validate()) return;
-    SessionScope.of(context).updateProfile(_name.text, _email.text);
-    context.goNamed(AppRoute.home.name);
+  bool _busy = false;
+  String _feedback = '';
+  Future<void> _submit({bool reset = false}) async {
+    if (_busy) return;
+    final email = _email.text.trim();
+    if (reset && validateEmail(email) != null) {
+      setState(() => _feedback = 'Enter your email address first.');
+      return;
+    }
+    if (!reset && !_form.currentState!.validate()) return;
+    setState(() { _busy=true; _feedback=''; });
+    try {
+      if(reset){
+        await Accounts.auth.sendPasswordResetEmail(email:email);
+        if(mounted)setState(()=>_feedback='Check your inbox for the password reset link.');
+      } else if(widget.signUp){
+        await Accounts.register(_name.text,email,_password.text);
+      } else {
+        await Accounts.auth.signInWithEmailAndPassword(email:email,password:_password.text);
+      }
+    } on FirebaseAuthException catch (error) {
+        final code = error.code.startsWith('api-key-not-valid')
+          ? 'invalid-api-key'
+          : error.code;
+        final message = switch (code) {
+        'invalid-credential' || 'invalid-login-credentials' ||
+        'wrong-password' || 'user-not-found' => reset
+          ? 'If an account exists for that email, check your inbox for a reset link.'
+          : 'Email or password not accepted. Check both fields or use Forgot password.',
+        'operation-not-allowed' || 'configuration-not-found' =>
+          'Check that Email/Password is enabled in the Firebase project configured for this app.',
+        'invalid-api-key' || 'app-not-authorized' || 'unauthorized-domain' =>
+          'Check the Firebase web configuration and whether it allows this site.',
+        'network-request-failed' =>
+          'Could not reach Firebase. Check your connection and try again.',
+        'too-many-requests' => 'Too many attempts. Wait before trying again.',
+        'user-disabled' => 'This account is disabled. Contact your Firebase project administrator.',
+        'email-already-in-use' => 'This email is already registered. Log in or reset your password.',
+        _ => (error.message?.trim().isNotEmpty == true && error.message?.trim() != 'Error')
+          ? error.message!.trim()
+          : 'Firebase could not complete this request.',
+      };
+        final feedback = reset && code == 'user-not-found'
+          ? message
+          : '$message ($code)';
+      if (mounted) setState(() => _feedback = feedback);
+    } finally{if(mounted)setState(()=>_busy=false);}
   }
 
   @override
@@ -46,7 +91,10 @@ class _AuthFormState extends State<AuthForm> {
     final signUp = widget.signUp;
     final theme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(signUp ? 'Sign up' : 'Log in')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.goNamed(AppRoute.welcome.name)),
+        title: Text(widget.staffTitle ?? (signUp ? 'Sign up' : 'Log in')),
+      ),
       body: SafeArea(
         bottom: false,
         child: Form(
@@ -60,14 +108,16 @@ class _AuthFormState extends State<AuthForm> {
               ),
               const SizedBox(height: Gap.l),
               Text(
-                signUp ? 'Create your account' : 'Welcome to Campus Bites',
+                widget.staffTitle ?? (signUp ? 'Create your account' : 'Welcome to Campus Bites'),
                 style: theme.headlineMedium,
               ),
               const SizedBox(height: Gap.s),
               Text(
                 signUp
                     ? 'Use your email to get started.'
-                    : 'Log in with your email to order from campus cafés.',
+                    : widget.staffTitle == null
+                    ? 'Log in with your email to browse campus cafés.'
+                    : 'Use the email address registered for your staff account.',
               ),
               const SizedBox(height: Gap.l),
               if (signUp) ...[
@@ -104,7 +154,7 @@ class _AuthFormState extends State<AuthForm> {
                 textInputAction: signUp
                     ? TextInputAction.next
                     : TextInputAction.done,
-                onFieldSubmitted: signUp ? null : (_) => _enter(),
+                onFieldSubmitted: signUp ? null : (_) => _submit(),
                 decoration: InputDecoration(
                   hintText: signUp
                       ? 'At least 6 characters'
@@ -130,7 +180,7 @@ class _AuthFormState extends State<AuthForm> {
                   controller: _confirm,
                   obscureText: _hide,
                   textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _enter(),
+                  onFieldSubmitted: (_) => _submit(),
                   decoration: const InputDecoration(
                     hintText: 'Type your password again',
                     prefixIcon: Icon(Icons.lock_outline_rounded),
@@ -143,29 +193,16 @@ class _AuthFormState extends State<AuthForm> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Forgot password?'),
-                        content: const Text(
-                          'Password reset will be available when account sign-in is connected.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('OK'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    onPressed: _busy ? null : () => _submit(reset: true),
                     child: const Text('Forgot password?'),
                   ),
                 ),
+              if (_feedback.isNotEmpty) Text(_feedback),
               PrimaryButton(
-                onPressed: _enter,
+                onPressed: _busy ? null : () => _submit(),
                 label: signUp ? 'Create account' : 'Log in',
               ),
-              Center(
+              if (widget.staffTitle == null) Center(
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -176,19 +213,14 @@ class _AuthFormState extends State<AuthForm> {
                     ),
                     TextButton(
                       onPressed: signUp
-                          ? () => context.pop()
+                          ? () => context.goNamed(AppRoute.login.name)
                           : () => context.pushNamed(AppRoute.signUp.name),
                       child: Text(signUp ? 'Log in' : 'Sign up'),
                     ),
                   ],
                 ),
               ),
-              if (!signUp)
-                OutlinedButton.icon(
-                  onPressed: () => context.goNamed(AppRoute.home.name),
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 17),
-                  label: const Text('Open cloud catalog'),
-                ),
+
             ],
           ),
         ),

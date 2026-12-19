@@ -1,19 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/accounts.dart';
 
 import '../widgets/screen_body.dart';
 import '../../app/spacing.dart';
 import '../../app/router.dart';
-import '../../data/demo_session.dart';
+import '../../data/account_session.dart';
 import '../../app/theme.dart';
 import '../widgets/common_widgets.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final demo = SessionScope.of(context);
+  Widget build(BuildContext context,WidgetRef ref) {
+    final session = SessionScope.of(context);
+    final access = ref.watch(accessProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       body: ScreenBody(
@@ -34,10 +37,16 @@ class ProfileScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        demo.name,
+                        session.name,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      Text(demo.email),
+                      Text(session.email),
+                      SelectableText('Account ID: ${session.uid}'),
+                      Text(access.when(
+                        data: (role) => role.admin ? 'Super admin' : role.hutId != null ? 'Hut operator' : 'Customer',
+                        loading: () => 'Checking account access',
+                        error: (_, _) => 'Account access unavailable',
+                      )),
                     ],
                   ),
                 ),
@@ -52,17 +61,9 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_outlined),
-                  title: const Text('Order notifications'),
-                  subtitle: const Text('Pickup and order updates'),
-                  value: demo.notifications,
-                  onChanged: demo.setNotifications,
-                ),
-                const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
-                ListTile(
-                  leading: const Icon(Icons.receipt_long_outlined),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  title: const Text('My orders'),
-                  onTap: () => goToTab(context, 1),
+                  title: const Text('Notification preference'),
+                  value: session.notifications,
+                  onChanged: (value) async {try{await session.saveNotifications(value);}catch(_){if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not save preference.')));}},
                 ),
                 const Divider(height: 1, indent: Gap.m, endIndent: Gap.m),
                 ListTile(
@@ -82,7 +83,7 @@ class ProfileScreen extends StatelessWidget {
                     applicationIcon: const BrandMark(),
                     children: const [
                       Text(
-                        'A campus café pickup prototype for our mobile app development course.',
+                        'Campus café catalogue and availability.',
                       ),
                     ],
                   ),
@@ -92,13 +93,13 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: Gap.l),
           OutlinedButton.icon(
-            onPressed: () => context.goNamed(AppRoute.welcome.name),
+            onPressed: Accounts.authSignOut,
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Log out'),
           ),
         ],
       ),
-      bottomNavigationBar: const CampusNav(3),
+      bottomNavigationBar: const CampusNav(1),
     );
   }
 }

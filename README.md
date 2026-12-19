@@ -1,18 +1,14 @@
 # Campus Bites
 
-A Flutter prototype for ordering ahead from university cafés. Café discovery supports a Firestore catalog. Ordering uses sample data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
+A Flutter app for browsing university cafés and managing their availability. Phases 1 and 2 use live Firebase; menus and ordering are later phases.
 
-Anyone can order using a valid email address in the planned account flow. The current lab uses anonymous Firebase authentication. Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
+Anyone can order using a valid email address in the planned account flow. The app uses verified Firebase email accounts. Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Run
 
-With Firebase configured for the current lab checkout, run `flutter pub get` on a new checkout or when dependencies change. Start the app from the repository root in Bash.
+From the repository root, run `flutter run -d chrome --dart-define-from-file=.env`.
 
-```bash
-flutter run -d chrome
-```
-
-Select **Get started → Open cloud catalog** to check the real Firestore catalogue. For persistence after a full restart, use the local server command in the project guide with your normal Chrome profile. [Firebase run and verification](PROJECT_GUIDE.md#4-run-the-cloud-catalog)
+Follow the [live Firebase walkthrough](docs/phases/01-02-live-verification.md) to provision the sole super admin, publish the rules, and enter and verify café records. See the [Phase 2 architecture](docs/phases/02-accounts-and-roles.md#architecture) for the authentication and data flows.
 
 ## Project structure
 
@@ -24,21 +20,21 @@ lib/
     theme.dart
     spacing.dart
   data/
-    sample_data.dart
+    accounts.dart
+    account_session.dart
     cafe_catalog.dart
     cafe_repository.dart
     firestore_cafe_repository.dart
-    demo_session.dart
   presentation/
     screens/
     widgets/
 ```
 
-Each screen has its own file. The shared widgets include `AppCard`, `PrimaryButton`, and `FoodPlaceholder`.
+Each screen has its own file. The shared widgets include `AppCard` and `PrimaryButton`.
 
 ## Screens
 
-The hand-drawn reference and the running screen appear together below.
+The screenshots, event and layout tables below record the original lab prototype. They are design evidence, not a list of current features. The live app no longer exposes sample menus or ordering screens.
 
 ### Welcome
 
@@ -185,7 +181,7 @@ The campus café catalog is the lab’s editable list. Home, Search, and Café M
 | Login | Selects Forgot password | Explains the demo password-reset status. | ✓ |
 | Login | Selects OK in the reset dialog | Closes the dialog. | ✓ |
 | Login | Selects Sign up | Opens the sign-up form. | ✓ |
-| Login | Selects Open cloud catalog | Opens Home with the signed-in user's Firestore catalogue. | ✓ |
+| Login | Restores a verified session | Opens the shared hut catalogue. | ✓ |
 | Sign up | Types a name | Updates the name field. | ✓ |
 | Sign up | Types an email address | Updates the email field. | ✓ |
 | Sign up | Types a password | Updates the password field. | ✓ |
@@ -300,9 +296,9 @@ Shared layout checks cover app bar styling, scrollable forms, 8/16/24 content sp
 
 ## Data
 
-**Path B uses Cloud Firestore** for the café catalog. Home and Search listen to the same repository stream, and the café form, favorites, and delete/undo actions write to `users/{uid}/cafes/{cafeId}` by default. Tests substitute an in-memory repository.
+**Current data:** Firebase Auth stores the profile and verified account; Firestore stores shared huts under `huts/{hutId}` and each user's favorites and preferences under `users/{uid}`. See the [live walkthrough](docs/phases/01-02-live-verification.md) for field names and setup. Tests substitute an in-memory repository.
 
-Run `flutterfire configure` to create `lib/firebase_options.dart` for your project. The [project guide](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team) walks through Firebase setup, deployment of the café rules, running the connected app, and verifying persistence.
+**Historical lab data map:** the following table describes the earlier private-catalogue prototype.
 
 | Screen | Data it shows or changes | Source in cloud mode | Actions |
 | --- | --- | --- | --- |
@@ -334,7 +330,7 @@ The error capture was made with Firebase mode enabled before client configuratio
 ### Team follow-up
 
 - The connected catalogue passed a live Chrome add, restart, availability edit, and delete check. [Home after restart](docs/data/home-firebase-live.png) · [Phase 1 verification steps](docs/phases/01-firebase-catalogue.md)
-- Connect food menus, order history and status, and profile data in later labs. The current data path persists café records and favorites.
+- Connect live menus in Phase 3 and order history and status in Phase 4. Profile and favorites already use Firebase.
 
 ## Verify
 

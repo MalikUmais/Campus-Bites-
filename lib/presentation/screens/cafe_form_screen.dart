@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../app/spacing.dart';
 import '../../data/cafe_catalog.dart';
-import '../../data/sample_data.dart';
+import '../../data/accounts.dart';
+import '../../data/cafe.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/cafe_feedback.dart';
 import '../widgets/screen_body.dart';
@@ -19,17 +20,30 @@ class CafeFormScreen extends ConsumerStatefulWidget {
 }
 
 class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
+  final _operatorUid=TextEditingController();
   final _formKey = GlobalKey<FormState>();
   late bool _open = widget.cafe?.open ?? false;
+  late bool _published = widget.cafe?.published ?? false;
   bool _saving = false;
   late final _name = TextEditingController(text: widget.cafe?.name);
   late final _location = TextEditingController(text: widget.cafe?.location);
 
   @override
   void dispose() {
+    _operatorUid.dispose();
     _name.dispose();
     _location.dispose();
     super.dispose();
+  }
+
+  Future<void> _assignment({required bool remove}) async {
+              final uid=_operatorUid.text.trim();
+              if(uid.isEmpty || uid.contains('/')){showCafeMessage(ScaffoldMessenger.of(context),'Enter a valid operator account ID.');return;}
+              setState(()=>_saving=true);
+              try{if(remove){await Accounts.removeOperator(uid,widget.cafe!.id);}else{await Accounts.assignOperator(uid,widget.cafe!.id);}
+                if(mounted) showCafeMessage(ScaffoldMessenger.of(context),remove ? 'Assignment removed.' : 'Operator assigned.');
+              } catch(_){if(mounted)showCafeMessage(ScaffoldMessenger.of(context),'Could not change this assignment. Check the UID and your admin access.');}
+              finally{if(mounted)setState(()=>_saving=false);}
   }
 
   Future<void> _save() async {
@@ -42,8 +56,8 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
     try {
       final repo = await ref.read(cafeRepositoryProvider.future);
       final result = id == null
-          ? await repo.add(name: name, location: location, open: _open)
-          : await repo.update(id, name: name, location: location, open: _open);
+          ? await repo.add(name: name, location: location, open: _open, published:_published)
+          : await repo.update(id, name: name, location: location, open: _open, published:_published);
       showCafeWriteResult(
         messenger,
         result,
@@ -66,13 +80,18 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final access=ref.watch(accessProvider).asData?.value;
+    final admin=access?.admin ?? false;
+    if(!admin && (widget.cafe == null || access?.canEdit(widget.cafe!.id) != true)) return const Scaffold(body:Center(child:Text('Hut management access required.')));
+    return Scaffold(
     appBar: AppBar(title: Text(widget.cafe == null ? 'Add café' : 'Edit café')),
     body: Form(
       key: _formKey,
       child: ScreenBody(
         children: [
           TextFormField(
+            readOnly: !admin,
             controller: _name,
             textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
@@ -83,6 +102,7 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
           ),
           const SizedBox(height: Gap.m),
           TextFormField(
+            readOnly: !admin,
             controller: _location,
             textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.sentences,
@@ -92,6 +112,7 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
                 (value ?? '').trim().isEmpty ? 'Enter a campus location' : null,
             onFieldSubmitted: (_) => _save(),
           ),
+          if(admin) SwitchListTile(title:const Text('Published to customers'),value:_published,onChanged:_saving?null:(v)=>setState(()=>_published=v)),
           SwitchListTile(
             title: const Text('Open for pickup'),
             value: _open,
@@ -99,6 +120,13 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
                 ? null
                 : (value) => setState(() => _open = value),
           ),
+          if(admin && widget.cafe != null) ...[
+            const SizedBox(height:Gap.m),
+            SelectableText('Hut ID: ${widget.cafe!.id}'),
+            TextField(controller:_operatorUid, decoration:const InputDecoration(labelText:'Operator account ID',helperText:'Copy the UID from the operator’s Profile.')),
+            OutlinedButton(onPressed:_saving?null:()=>_assignment(remove:false),child:const Text('Assign operator')),
+            TextButton(onPressed:_saving?null:()=>_assignment(remove:true),child:const Text('Remove assignment')),
+          ],
           const SizedBox(height: Gap.l),
           PrimaryButton(
             label: _saving ? 'Saving…' : 'Save',
@@ -108,4 +136,5 @@ class _CafeFormScreenState extends ConsumerState<CafeFormScreen> {
       ),
     ),
   );
+  }
 }
