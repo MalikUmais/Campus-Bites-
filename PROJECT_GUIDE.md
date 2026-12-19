@@ -2,6 +2,8 @@
 
 Campus Bites is a Flutter capstone prototype for finding university cafés, choosing food, and placing an order for campus pickup.
 
+This guide records the lab prototype. The development plan starts with local Chrome testing and ends with Android device testing and release. [Implementation plan](IMPLEMENTATION_PLAN.md)
+
 ## What we have built
 
 - **Screens and navigation.** The app includes Welcome, Login, Sign-up, Home, Search, Café Menu, Item Details, Cart, Checkout, Order Confirmation, Order Status, My Orders, and Profile. The [README](README.md#screens) includes the original sketch comparisons and responsive layout evidence.
@@ -11,13 +13,13 @@ Campus Bites is a Flutter capstone prototype for finding university cafés, choo
 
 ## Run the demo
 
-Use Flutter 3.50.1 with Dart 3.14.0, or a compatible Flutter/Dart SDK. Install Microsoft Edge for the web preview. For Android, configure the Android SDK and use an Android 7.0 (API 24) or newer device or emulator with Google Play services.
+Use Flutter 3.50.1 with Dart 3.14.0, or a compatible Flutter/Dart SDK, and Google Chrome for local testing.
 
 Run from the repository root.
 
 ```powershell
 flutter --no-version-check pub get
-flutter --no-version-check run -d edge
+flutter --no-version-check run -d chrome
 ```
 
 Select **Get started → Explore demo**. Open **Majeed Huts** to try ordering, or select **Add café** to try the catalog. Demo additions reset when the app restarts.
@@ -35,60 +37,55 @@ Select **Get started → Explore demo**. Open **Majeed Huts** to try ordering, o
 Use the [Firebase CLI instructions](https://firebase.google.com/docs/cli#install_the_firebase_cli). On Windows, either use the standalone Firebase CLI or install a current Node.js LTS release and use npm.
 
 ```powershell
-npm install -g firebase-tools
-firebase login
-firebase projects:list
+npm.cmd install -g firebase-tools
+firebase.cmd login
+firebase.cmd projects:list
 dart pub global activate flutterfire_cli
 ```
 
 If PowerShell cannot find `flutterfire`, add `%LOCALAPPDATA%\Pub\Cache\bin` to your user PATH, reopen the terminal, or run `dart pub global run flutterfire_cli:flutterfire configure`.
 
-From the project folder, run this command with your own project ID. Select the platforms you will actually run, such as Android and Web. The Android application ID is `com.campusbites.campus_bites`.
+The generated options in this checkout include Web. Verify that the Web options reference the team project. If you need to regenerate them for Chrome, run this command from the project folder with the team project ID.
 
 ```powershell
-flutterfire.bat configure --project=YOUR_FIREBASE_PROJECT_ID
+flutterfire.bat configure --project=YOUR_FIREBASE_PROJECT_ID --platforms=web --out=lib/firebase_options.dart
 ```
 
-Let FlutterFire replace the checked-in stub at `lib/firebase_options.dart`. This generates the client configuration for your selected platforms. The Firebase packages and initialization code are already in the project. If you change projects or add a platform, rerun the configuration and stop and rebuild the app. [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup)
+Stop Flutter and restart it after regenerating the options. The release phase in the implementation plan covers selecting Android alongside Web. [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup)
 
 ### 3. Publish the café security rules
 
 In **Firestore Database → Rules**, paste the entire [firestore.rules](firestore.rules) file and select **Publish**. Use the team's lab project when replacing a ruleset. The rules restrict café reads and writes to the signed-in UID and validate the café document fields. [Firebase security rules guide](https://firebase.google.com/docs/firestore/security/get-started)
 
-The equivalent CLI command uses the rules file declared in [firebase.json](firebase.json).
+The equivalent CLI command uses the rules file declared in [firebase.json](firebase.json). Publish once for the chosen Firebase project and again when the rules change. Firestore uses the published rules automatically when you run the app.
 
 ```powershell
-firebase deploy --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID
+firebase.cmd deploy --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID
 ```
 
 Keep any service-account JSON, passwords, tokens, keystores, and other service keys out of Git. This lab uses client configuration and Firebase Authentication. It does not require a service account or Firebase Storage.
 
 ### 4. Run the cloud catalog
 
-For browser testing, use a fixed local origin in the same normal browser profile so anonymous sign-in can survive restarts.
+For persistence checks, run the local server with a fixed hostname and port, then open the same URL in your normal Chrome profile after each restart.
+
+The `USE_FIREBASE` flag selects the Firestore catalogue in the current lab app. The [implementation plan](IMPLEMENTATION_PLAN.md) makes Firebase the default when real sign-in and the live catalogue are connected.
 
 ```powershell
 flutter --no-version-check pub get
-flutter --no-version-check run -d web-server --web-port=7357 --dart-define=USE_FIREBASE=true
+flutter --no-version-check run -d web-server --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
 ```
 
-Open [http://localhost:7357](http://localhost:7357) in Edge or Chrome. For Android, start your emulator or connect your phone, then run the following.
-
-```powershell
-flutter --no-version-check devices
-flutter --no-version-check run -d YOUR_DEVICE_ID --dart-define=USE_FIREBASE=true
-```
-
-Select **Get started → Open cloud catalog**. On first use, the app signs in anonymously and a new user will see an empty catalog. To visit the offline demo again, stop the app and run without `--dart-define=USE_FIREBASE=true`.
+Open `http://localhost:7357` in Chrome and select **Get started → Open cloud catalog**. On first use, the app signs in anonymously and a new user will see an empty catalog.
 
 ### 5. Verify the cloud checkpoints
 
 | Checkpoint | What to do and what to look for |
 | --- | --- |
 | Read and add | Open the cloud catalog. Add a café with a name and location. Wait for **Saved**, then check that the card appears on Home and a document exists under `users → YOUR_ANONYMOUS_UID → cafes` in Firestore. Find the UID under **Authentication → Users**. |
-| Restart | Stop Flutter completely and run the same cloud command again on the same Android install, or use the same web origin and browser profile. Open the cloud catalog and confirm the café is still there. Clearing app data, uninstalling, or clearing browser site data changes the anonymous session. |
+| Restart | Stop Flutter completely and run the same local server command again. Open the same URL in the same Chrome profile, then confirm the café is still there. Clearing Chrome site data changes the anonymous session. |
 | Edit, favorite, search, delete, and undo | Edit the café, favorite it, and filter it in Search. Delete it with confirmation, then tap Undo. Verify the document and its values in Firestore. |
-| Offline | Use Android, connect once, and let the catalog load. Turn on airplane mode and add a café. After a short wait, the app should return to Home and show **Waiting to sync with Firebase**. Turn airplane mode off and verify the document in Firestore. Complete the first sign-in online. [Firestore offline behavior](https://firebase.google.com/docs/firestore/manage-data/enable-offline) |
+| Offline | Run the Android check in the device phase. Sign in online and let the catalog load, then turn on airplane mode and add a café. After a short wait, the current lab app should return to Home and show **Waiting to sync with Firebase**. Reconnect and verify the document in Firestore. [Firestore offline behavior](https://firebase.google.com/docs/firestore/manage-data/enable-offline) |
 | Read error and retry | On a fresh development checkout, run cloud mode before generating the Firebase options. Home displays a setup error and Retry. With a configured lab project, the Rules Playground can also verify that another UID is denied access. |
 | Write error | In a disposable lab project, temporarily change the create/update rule to `allow create, update: if false;` and publish it. Leave owner reads enabled. Try to save a café, check that **Could not save** appears and the form keeps its values, then republish the checked-in rules. |
 | Submission evidence | Capture the cloud Home list, the matching document in Firestore, and the café still present after restart. Show these to your instructor for the live checkpoints. |
@@ -123,4 +120,4 @@ Cafés created through the app start closed with an empty menu. The app does not
 
 ## What remains for later labs
 
-Connect the food menu, cart, checkout orders, order status, and profile to persistent data. Add permanent university accounts, real payments, notifications, and QR scanning in the appropriate labs. The Firestore change in this lab covers the café catalog and its favorites.
+Connect the food menu, cart, checkout orders, order status, and profile to persistent data. Add permanent university accounts, Pay at pickup checkout, notifications, and QR scanning. The Firestore change in this lab covers the café catalog and its favorites.

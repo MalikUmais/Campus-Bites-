@@ -1,79 +1,207 @@
 # Campus Bites implementation plan
 
-Campus Bites lets students browse a campus café menu, build a cart, order for pickup, and follow the order until collection. Start with Majeed Huts as the pilot café. Use the pickup time and the named campus collection point as the proposed twist for the concept document. Checkout uses **Pay at pickup**. The minimum release target is the Google Play internal test track. Use the same Flutter and Dart codebase for Android and iOS, with TestFlight optional.
+Build one Flutter app and use **Chrome on localhost** for development and everyday testing. Students sign in, browse a published café menu, build a cart, place a **Pay at pickup** order, follow its status, and scan a pickup QR at the counter. Staff manage the menu and move orders through the queue. Use one campus café for the first complete flow. The proposed concept-document twist is a named campus collection point with a pickup time and a visible Ready status.
 
-## What the team has today
+Connect Android after the core workflow passes in Chrome. Use a physical Android phone to verify camera pickup, push notifications, and native offline behavior before distributing through Google Play internal testing. The course also requires an iOS build from the same Flutter codebase, with TestFlight optional. Hosting for the REST API and the required policy pages is part of the release plan.
 
-| Requirement | Evidence in this checkout | Remaining work |
-| --- | --- | --- |
-| Sketch to Screens | Twelve [hand-drawn sketches](docs/sketches), [screen comparisons and feature map](README.md#screens), and 16 named GoRouter routes in [router.dart](lib/app/router.dart). The Home, Menu, Checkout, and Order Status sketches already describe the core flow. | Keep the existing screens and connect them to the working features. Update screenshots after the release flow stabilizes. |
-| Events and Layout | The [Event Map](README.md#events), [layout evidence](README.md#layout), and widget tests cover the catalogue events, ordering prototype, and widths of 360, 600, and 1000 logical pixels. | Repeat the checks once the screens use live data. Update the Event Map for account deletion, staff updates, QR pickup, and notifications. |
-| Connect Your Data | The [Data Map](README.md#data), Firestore café repository, security rules, and error-state capture are present. Local history contains the `lab-screens`, `lab-events`, and `lab-data` checkpoint commits. | Verify live reads, writes, persistence after restarting, and offline café sync in the team project. Capture the evidence for the lab. |
-| Final term project | GoRouter and Riverpod are in place. The Firestore lab uses anonymous auth. Menus come from sample data. Cart, orders, and profile live in `DemoSession`. The QR action opens an informational dialog, and the notification toggle stores a demo preference. | Finish student authentication, the REST menu and its offline cache, checkout and order status, both hardware features, then testing and release. |
+## What changes from the prototype
 
-The local branch is at `e1dade2` (`lab-data`). The local `origin/main` reference already includes `a5ca5c4` (`added admin screens`), which adds published huts, a separate admin sign-in, menu editing, and campus settings. It still uses demo ordering. Bring that work into the development baseline before deciding which admin features need changes. Preserve the team's local Firebase setup edits when doing so.
+- **Replace all bundled business data.** Cafés, menu items, categories, prices, hours, pickup points, availability, fees if used, profiles, favorites, orders, totals, statuses, and pickup estimates come from the appropriate live source. Remove the sample profile and order history, fake payment options, anonymous sign-in for the app, demo entry points, and forced menu previews. Replace them with real account, menu, checkout, or empty-state behavior.
+- **Remove the demo path from the app.** Replace `DemoSession` and `SessionScope` with Riverpod providers, replace the catalogue fallback, and remove `sample_data.dart`, `demo_session.dart`, `demo_cafe_repository.dart`, and `USE_FIREBASE` after their callers have working replacements. Split any reusable models or formatters out of those files before deleting them.
+- **Keep test data in tests.** Automated tests can create records in isolated Firebase emulators or use repository fakes from `test/`. A fresh deployed app with no published cafés or orders shows an empty state. UI labels, status definitions, route names, and theme constants remain ordinary code.
+- **Use existing lab work.** Reuse the 12 sketches, GoRouter routes, responsive layouts, and useful interaction tests. This checkout has the private café lab repository and no staff screens. Build the small staff workflow into the current app. The generated options already include Web. The live browser connection still needs a smoke test. [Sketches](docs/sketches) · [Screen comparisons](README.md#screens) · [Event Map](README.md#events) · [Data Map](README.md#data)
 
-## Phase 1 · Get the Firebase lab working
+## Phase 1 · Verify Firebase in local Chrome
 
-**Confirmed from the files.** [firebase_options.dart](lib/firebase_options.dart) still throws `UnsupportedError` when the repository asks for platform options. Android has a `google-services.json` with the expected package, and the FlutterFire platform metadata in [firebase.json](firebase.json) currently lists only Android. The app imports `lib/firebase_options.dart` explicitly. When Firebase has no initialized app, that stub produces the same message shown in the [saved error screenshot](docs/data/home-firebase-error.png). The latest device run and the Firebase console settings still need verification. [FlutterFire setup](https://firebase.google.com/docs/flutter/setup)
+All app commands below are for PowerShell from the repository root unless a block changes directories. The current Firebase packages are already installed in the project.
 
-1. Record the actual run target and exact error. Check the intended team Firebase project ID and confirm that the app IDs match. Start with Android `com.campusbites.campus_bites`. Include Web if the team uses Edge for cloud demos. For iOS setup later, the current bundle ID is `com.campusbites.campusBites`.
-2. Regenerate the Dart options from the repository root and confirm the stub is replaced by generated options for the selected platforms. Confirm that the generated platform files and Dart options point to the same Firebase project. For an Android-only first pass, use the commands below. Add `web` to `--platforms` if you plan to run the configured app in a browser.
+### Install or verify the tools
 
-   ```powershell
-   flutterfire.bat configure --project=YOUR_FIREBASE_PROJECT_ID --platforms=android --out=lib/firebase_options.dart
-   flutter --no-version-check run -d YOUR_ANDROID_DEVICE_ID --dart-define=USE_FIREBASE=true
-   ```
+```powershell
+flutter --version
+dart --version
+node --version
+firebase.cmd --version
+flutterfire.bat --version
+flutter --no-version-check pub get
+```
 
-3. Check that the project is on Spark, the default Firestore database exists, and Anonymous sign-in is enabled for the lab. Review the rules against the code version being tested before publishing them to the team project. In cloud mode, open **Get started → Open cloud catalog** in this checkout. If setup succeeds but data fails, check Auth for `operation-not-allowed` and check the signed-in UID, document path, and deployed rules for `permission-denied`.
-4. Verify Add, Edit, Favorite, Delete, Undo, and Search. Add a café online, confirm the record under `users/{uid}/cafes`, stop the app, and confirm it survives restart on the same install. On Android, load the list online first, then add a café in airplane mode and check that it syncs after reconnecting. Record Home loading, empty, error/Retry, and failed-save feedback. Keep the error screenshot and add evidence of the successful cloud run and restart. [Firebase lab instructions](PROJECT_GUIDE.md#manual-firebase-setup-for-the-team)
+If either Firebase CLI is missing, install it and reopen PowerShell if needed. Use your Firebase project ID from **Project settings → General**, then confirm your terminal account can see it.
 
-**Exit check.** The team can repeat the Firebase run and show a real document that survives a restart. Keep client setup reproducible and follow the course rules for configuration files. Keep service-account credentials, private API keys, tokens, and signing keystores out of Git.
+```powershell
+npm.cmd install -g firebase-tools
+dart pub global activate flutterfire_cli
+firebase.cmd login
+firebase.cmd projects:list
+$ProjectId = 'YOUR_FIREBASE_PROJECT_ID'
+Test-Path .\firestore.rules
+```
 
-## Phase 2 · Put real accounts and one state approach behind the existing screens
+In the team Firebase project, check that the Web app registration exists, Firestore is created in production mode, and the project is on Spark. The Web registration lets the local Chrome build use Firebase. For the current lab smoke test, enable **Anonymous** under Authentication → Sign-in method. Phase 2 replaces it with Email/Password. For development email links that redirect to the local app, add `localhost` to the development project's Authentication → Settings → Authorized domains if required. [FlutterFire setup](https://firebase.google.com/docs/flutter/setup) · [Firebase CLI](https://firebase.google.com/docs/cli) · [Firebase Auth domains](https://firebase.google.com/docs/auth/faq-and-troubleshooting)
 
-- Bring in the teammate's published-hut and staff-access work. Check student and staff access against the corresponding rules. Retain the lab's private café records as a separate personal feature during the transition.
-- Wire Welcome, Login, Sign-up, password reset, and Profile to Firebase Email/Password. Confirm the university email domain before enforcing it. Handle verification, session restore, logout, and GoRouter redirects for protected routes. Plan for existing anonymous lab data by linking a guest account when appropriate or keeping its records separate with a clear migration decision.
-- Use **Riverpod** for shared app state. The café catalogue already uses it, and provider overrides let the team test the same screens against fake repositories. Move the `DemoSession` responsibilities into Riverpod as persistent features replace them. Keep ephemeral inputs such as unsaved text in their widgets. Place business models and repository contracts in `domain`, implementations and serializers in `data`, and screens and widgets in `presentation`. Keep routing and theme in `app`.
-- Plan the in-app **Delete account** flow alongside the data model. Track all account-owned data, including profile, favorites, orders, and notification registrations. Confirm identity before deletion, require online completion, and make partial cleanup retryable. Test that local data is cleared and the deleted account can no longer sign in. [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
+### Check the existing Web options and run the current lab app
 
-**Exit check.** A student can sign up, verify their account, sign in, restart, and sign out. Rules tests cover student isolation and staff-only access. The deletion flow is complete once the final order and notification data paths are added.
+Compare the project ID in the generated **Web** options with the team project ID in the console. Run the configuration command only if the Web block is missing, the project is wrong, or the team switches projects. A Web-only configuration is sufficient now. Recheck the Firestore section of `firebase.json` if the CLI updates the file.
 
-## Phase 3 · Connect the menu REST API and offline cache
+```powershell
+Select-String -Path .\lib\firebase_options.dart -Pattern 'static const FirebaseOptions web' -Quiet
+flutterfire.bat configure --project=$ProjectId --platforms=web --out=lib/firebase_options.dart
+```
 
-- Publish a small keyless, read-only mock menu API over HTTPS. Start with a versioned endpoint such as `GET /v1/menus.json` and stable café and item IDs. Include categories, item availability, portion prices, and descriptions in PKR. Check the host's free-tier terms, limits, and browser CORS before adopting it.
-- Decode REST responses with **Freezed** models and expose them through a menu repository. Use **Drift** as the proposed local cache and cart store. Check dependency and code-generation compatibility early. Load the last good menu on restart and refresh when online. Home, Search, Menu, and Item Details should use the same data so item links and search results agree.
-- Use REST as the baseline menu catalogue and Firestore for shared hut details, open/closed status, and staff-controlled availability. Review the branch's Firestore menu editor with the team before changing the source of prices or names. Give each field one owner so student screens display consistent prices and availability.
-- Show loading, empty, error with Retry, and a labeled cached state. Reuse the [menu states sketch](docs/sketches/menu-states.jpg). Validate the cold start with an empty cache, cached browsing after a full restart in airplane mode, and recovery when connectivity returns.
+`firebase.json` already points to [firestore.rules](firestore.rules). Publish that file once per Firebase project, then publish again after the rules change. Firestore applies the published rules automatically on each client request. Run the deploy command separately from starting Flutter. If the smoke test fails with `permission-denied`, check the UID under Authentication and compare the Firestore path and published rules with the local file. [Firestore rules deployment](https://firebase.google.com/docs/firestore/security/get-started#deploying_rules)
 
-**Exit check.** A student can browse the pilot menu online, restart offline, and still open previously fetched menus and item details. The repository tests cover successful and failed responses and cache fallback.
+```powershell
+firebase.cmd deploy --only firestore:rules --project $ProjectId
+```
 
-## Phase 4 · Complete checkout, order history, and staff status updates
+Start the current lab app in Chrome and select **Get started → Open cloud catalog**. The `USE_FIREBASE` flag is for this lab checkout and goes away in Phase 2. [Flutter browser debugging](https://docs.flutter.dev/platform-integration/web/building)
 
-- Keep the single-café cart, item options, quantities, and pickup time from the prototype. Persist the cart locally per account. Refresh prices and availability before placing the order. Use **Pay at pickup** and label the action **Place order**.
-- Save a Firestore order with a stable ID, authenticated owner, café ID, item and price snapshots, pickup selection, and status timestamps. Use the same order ID when retrying an uncertain submission. Show confirmation and clear the cart after the write is acknowledged. If checkout is offline, keep the draft and explain how to retry.
-- Stream live status and history to Home, Order Confirmation, Order Status, and My Orders. Extend the existing admin area with a small staff order queue for the pilot café. Staff moves an order from **Placed** to **Preparing** to **Ready**. Phase 5 handles collection. Enforce owner and staff roles and valid status changes through the Firebase data layer and rules.
+```powershell
+flutter --no-version-check run -d chrome --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
+```
 
-**Exit check.** On two sessions, a student places an order and a staff account marks it ready. The student's timeline updates, survives restart, and opens from My Orders. A repeated submission creates one order and a second student cannot read it.
+For sign-in and cache persistence across full Flutter restarts, use the local server command, then manually open `http://localhost:7357` in your regular Chrome profile. Use the same profile, hostname, and port before and after restart. Stop and rerun Flutter after regenerating Firebase options.
 
-## Phase 5 · Add pickup QR and ready notifications
+```powershell
+flutter --no-version-check run -d web-server --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
+```
 
-- Start the camera from **Scan pickup QR** on the status screen. For the pilot, staff displays an order-specific pickup QR at the counter. Accept it only for the signed-in student's ready order and record collection once. Exercise camera permission denial, wrong or expired codes, and repeat scans. Keep the current order visible and let staff confirm pickup if camera access is denied.
-- Notify the student once when their order becomes **Ready** and open the matching order when the notification is tapped. Ask for notification permission when the student opts in. The live timeline remains usable when permission is denied. Decide the background delivery approach early in this phase. For automatic push, validate Firebase Cloud Messaging with a trusted sender on a free runtime before committing to it. Prove background delivery on Android and confirm iOS provisioning if the team tests push there. If only device-local alerts while tracking is active are feasible, confirm that behavior with the instructor before calling the notification requirement complete. [FCM trusted sender](https://firebase.google.com/docs/cloud-messaging/server-environment) · [Flutter notification behavior](https://firebase.google.com/docs/cloud-messaging/flutter/receive-messages) · [Firebase plans](https://firebase.google.com/pricing)
+| What you see | What to verify |
+| --- | --- |
+| App still reports Firebase setup missing | Confirm the Web block and team project, then fully restart Flutter. Check the terminal and Chrome DevTools Console for the original error. |
+| Anonymous sign-in fails | Check the provider for the current lab run. Once Phase 2 lands, check Email/Password and the account's verification state. |
+| Firestore denies the request | Check authentication, the project, the document path, and the deployed rules. |
+| The café list is empty | Add an instructor-approved café record through the current lab form. Open Firestore and check that it appears under `users/{uid}/cafes/{cafeId}`. |
 
-**Exit check.** On a real device, the student receives a Ready notification and scans the matching QR to finish the order. Wrong codes and denied permissions leave the app usable. Capture both hardware features for the demo.
+**Done when** the browser reads and writes to the intended project, and the same record appears after stopping and reopening the app. Capture Home loading, empty, retry, failed save, the matching Firestore document, and the post-restart result for the lab. Keep the private lab records out of the new shared catalogue unless staff explicitly enters them as approved café records. [Connect Your Data handout](<Lab_Connect_Your_Data (1).pdf>)
 
-## Phase 6 · Test, document, and release
+## Phase 2 · Make accounts and real data the default
 
-- Keep the existing widget tests for navigation and responsive layouts. Add focused tests for REST parsing and caching, cart and checkout, Firestore access and status transitions, auth and account deletion, and permission denial. Run analysis, tests, and coverage in GitHub Actions. Reach **at least 60% coverage**, add the green workflow badge to the README, and verify a clean checkout can run the tests.
-- Check the existing Material 3 design at 360, 600, and 1000 logical pixels. Check contrast, readable text, touch targets, and forms with the keyboard open. Add the team's own app icon and splash screen. Arrange Mac or macOS CI access for an iOS build from the same codebase, and check the student flow on iOS and on an Android phone.
-- Publish the privacy policy and a reachable account-deletion request page. Verify the in-app deletion path against the complete Firestore model. Audit the public repo and its history for credentials. Keep the public README current with the tech stack and Riverpod justification, setup, Data Map, Event Map, screenshots, a demo GIF, the CI badge, and store or test links. Update the project guide's reference to future real payments to reflect the Pay at pickup scope. [Google Play user-data policy](https://support.google.com/googleplay/android-developer/answer/10144311)
-- Build a signed Android App Bundle and distribute it via Google Play internal testing. Have a teammate install from the tester link and run the core loop. Prepare the live semester demo and divide the code walkthrough so each team member can explain their work. [Google Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
+- Initialize Firebase once for the app. Use **Email/Password** for students and staff. Enable it in Firebase Authentication, confirm the university domain with the team, and wire sign-up, verification, password reset, session restore, sign-out, and protected GoRouter routes. Enforce verified and approved accounts on protected data paths as well as in the UI. Provision staff roles by UID from a trusted admin action.
+- Use **Riverpod** throughout. The existing catalogue already uses it, and providers let tests substitute repositories without changing production screens. Use `domain/` for business models and contracts, `data/` for Firebase, API, and local storage, `presentation/` for widgets, and `app/` for routing and app setup.
+- Save profiles and favorites by authenticated UID. Show the signed-in user's name and order banner when that data exists. Scope cached account data to the UID and clear it when the user signs out or deletes the account.
+- Make Firebase the default when real sign-in and the live café catalogue are connected. At that point `flutter run -d chrome` should use Firebase automatically, with the same behavior when running from the IDE. Remove `USE_FIREBASE`, lab-only anonymous login, and demo entry points. For a feature still being connected, limit access until its real flow works. Remove unused private-café routes and review legacy lab records with the team before deleting data.
+- Set up isolated Auth and Firestore emulator tests once the team adds emulator configuration. The app must explicitly connect to those emulators in a test configuration before running browser tests against them. To run the configured emulators, use `--project` with an emulator-only project ID so these checks stay away from the cloud data. [Firebase Emulator Suite](https://firebase.google.com/docs/emulator-suite/install_and_configure)
 
-**Exit check.** A teammate can install the internal build, run the complete flow, and find the required evidence and submission links from the public README.
+```powershell
+java -version
+firebase.cmd init emulators --project $ProjectId
+firebase.cmd emulators:start --only auth,firestore --project demo-campus-bites
+```
+
+`demo-campus-bites` is Firebase's local-emulator project ID convention. It has no role in the deployed app.
+
+**Done when** a student can create and verify an account, sign in again after a restart, and load their real profile. Staff routes require a staff grant, and one student cannot access another student's data.
+
+## Phase 3 · Publish real menus through REST and cache them in Drift
+
+| Data | Source and owner |
+| --- | --- |
+| Café identity, directions, hours, pickup settings, open state, and published menu items | **Cloud Firestore**, maintained by café staff. Staff entering the first approved café and menu is an onboarding task. |
+| Menu reads for Home, Search, Menu, and Item Details | **Team-owned REST API**, backed by the published Firestore menu documents. Freezed models validate the response, and the menu repository exposes it to Riverpod. |
+| Last successful menu fetch and unsubmitted cart | **Drift** on the current browser or device. Cache menu versions, fetch times, and stable café/item IDs. Scope cart data to the account. |
+| Verified account, profile, favorites, and notification registrations | **Firebase Auth and Firestore**. Restrict access by UID and staff assignment as appropriate. |
+| Orders, prices charged at pickup, status events, and pickup confirmation | **Firestore**, written through trusted order operations. Store item and amount snapshots so past orders retain their original details. |
+
+Use a small Dart Shelf service for the course's own mock menu API. The API contract is team-owned, and its responses contain the published records entered by staff. Keep unpublished menu items and private staff information out of the public response. Put privileged checkout, QR verification, and FCM sending in the same service so Firebase credentials stay server-side. A free Docker service on Render is the proposed host. Early in this phase, check the project's ability to deploy without billing, plus the free service's cold start, usage limits, and CORS behavior. Show retryable service errors in the app. Keep durable data in Firestore. [Dart server template](https://dart.dev/tools/dart-create) · [Render free service limits](https://render.com/docs/free) · [Render Docker setup](https://render.com/docs/docker)
+
+A small first contract can expose `GET /v1/cafes/{cafeId}/menu` and a health check. The menu includes a version, stable IDs, item names and descriptions, categories, available portions, and prices stored as integer amounts. Use the same Firestore records to calculate totals at checkout. Allow `http://localhost:7357` in the API's development CORS settings. Use the team's HTTPS API endpoint when running the app on Android.
+
+**App dependencies and generated code** run after this phase's models and Drift database files are added.
+
+```powershell
+flutter --no-version-check pub add http freezed_annotation json_annotation drift drift_flutter
+flutter --no-version-check pub add --dev freezed json_serializable drift_dev build_runner
+dart run build_runner build --delete-conflicting-outputs
+```
+
+For the Chrome development build, copy `sqlite3.wasm` and the compiled Drift worker from the release compatible with the Drift version in `pubspec.lock` into `web/`. Use the actual worker filename as the configured URI. Keep the local Flutter server running while you make the remote API unavailable and check that the browser can reopen the last fetched menu. Verify a real app restart in airplane mode on the Android phone in Phase 7. [Drift browser setup](https://drift.simonbinder.eu/platforms/web/)
+
+**Service scaffolding** runs once when development reaches the API. Replace the template routes before connecting the app. Store Firebase server credentials in the hosting provider's secret settings. Use a separate development Firebase project for local service testing.
+
+```powershell
+dart create -t server-shelf services/campus_bites_api
+Push-Location .\services\campus_bites_api
+dart pub add http googleapis_auth
+dart run bin/server.dart
+Pop-Location
+```
+
+After the real endpoint is implemented, use the local service URL in Chrome. Set `$ApiBaseUrl` to the service's HTTPS URL when working against the hosted API. `API_BASE_URL` is the planned app setting and must be wired in the code before use. Run the Chrome command from a second terminal if the local service is running in the first one.
+
+```powershell
+$ApiBaseUrl = 'http://localhost:8080'
+$CafeId = 'YOUR_PUBLISHED_CAFE_ID'
+Invoke-RestMethod -Uri "$ApiBaseUrl/v1/cafes/$CafeId/menu"
+flutter --no-version-check run -d chrome --web-hostname=localhost --web-port=7357 "--dart-define=API_BASE_URL=$ApiBaseUrl"
+```
+
+**Done when** staff can publish and update a real café menu, the browser reads it over HTTP, and an already fetched menu stays readable after a restart when the API is unavailable. Poll or refresh deliberately, validate malformed responses, and show loading, empty, error/Retry, and cached states using the original menu-state sketches.
+
+## Phase 4 · Finish ordering and the café staff queue
+
+- Keep one café per cart. Support portions, quantities, notes, and cart edits. Source the pickup options and prices from the café and menu data. Offer **Pay at pickup** and remove the demo payment choices. Block empty carts and require a network connection for submission.
+- The service authenticates the request, checks café availability and current item prices, and recalculates totals before committing one Firestore order. Use a stable submission ID for retries. Refresh changes for the student to review and preserve the cart on a failed write. Clear it after the server confirms the order.
+- Add a staff queue scoped to the assigned café and enforce **Placed → Preparing → Ready → Collected**. Show a cancellation status when an allowed cancellation occurs. Record timestamps and actor roles. Stream the matching status and history into Home, Order Confirmation, Order Status, and My Orders. Use Firestore rules for client reads and keep privileged mutations with server authorization.
+- Define Firestore indexes under source control for the final student and staff queries. Once the index file and corresponding config exist and the team has tested the rules, publish to the intended team project.
+
+```powershell
+firebase.cmd deploy --only 'firestore:rules,firestore:indexes' --project $ProjectId
+```
+
+**Done when** a student and staff member can use separate browser profiles to place, open, and advance one order. Refreshing either session preserves the order. Repeated checkout submits create a single record. Cross-account reads and out-of-role status changes are rejected.
+
+## Phase 5 · Build pickup and Ready workflows
+
+- **Pickup.** Display an order-specific, short-lived QR in the staff view. Validate it on the service against the signed-in student's Ready order, then record pickup once. Cover wrong-order, expired, and repeated codes in automated tests. In Chrome, verify that the staff view displays the QR and the timeline reflects a confirmed pickup. Keep a staff-confirmed pickup path available when the student cannot use the camera. Complete scanner integration and permission checks on Android in Phase 7.
+- **Ready notifications.** Build the Ready transition and targeted FCM sender in the trusted Dart service. Store delivery state and make retries safe to avoid duplicate alerts. In Chrome, verify that the live status page updates when staff marks an order Ready and test notification routing with automated tests. Configure device registration, notification permission, and delivery on Android in Phase 7. [Trusted FCM sender](https://firebase.google.com/docs/cloud-messaging/server-environment)
+
+**Done when** the local Chrome run shows real Ready and Collected updates, and automated tests verify the pickup and notification logic. The physical camera scan and phone notification are Android acceptance checks.
+
+## Phase 6 · Chrome acceptance, test evidence, and privacy
+
+- Add **Delete account** to Profile. Confirm identity, remove the account and associated data according to the documented retention policy, clear local data, and make interrupted cleanup retryable. Cover profile, favorites, orders, and notification registrations. Publish the privacy policy and a working deletion-request web page for store submission. [Google Play account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
+- Run tests for routing and widths of 360, 600, and 1000 logical pixels, API errors and offline cache, account and staff permissions, checkout retries, status transitions, account deletion, and denied camera or notification permissions. Keep Material 3, readable text, usable keyboard navigation and touch targets, and add the team's own app icon and splash treatment.
+- Reach **at least 60% coverage** with a green GitHub Actions badge. Follow the existing lab checklist and refresh the public README with the Data Map, Event Map, tech stack, Riverpod justification, current screenshots, demo GIF, privacy URL, and release links. Keep private API keys, signing material, and server credentials out of Git. Preserve the lab commits as historical checkpoints.
+
+```powershell
+flutter --no-version-check analyze
+flutter --no-version-check test --coverage
+git status --short
+rg -n 'DemoSession|SessionScope|DemoCafeRepository|sample_data|sampleOrders|sampleCafes|Explore demo|Open cloud catalog|Preview menu states|USE_FIREBASE' lib
+```
+
+The final search should return no matches. Inspect data providers and bundled assets as well so that removing the names does not leave a hidden fallback. Handle missing configuration explicitly.
+
+**Done when** a teammate can start the app on localhost in their own Chrome profile and complete sign-in, menu browsing, checkout, and live order tracking with real service data. Save that evidence and the cache check. Capture the camera and push evidence during Android testing.
+
+## Phase 7 · Android device testing and release
+
+Register the final Android application ID and generate Firebase options for Android and the existing Chrome development target. Use the team's HTTPS API endpoint on the phone. Test QR scanning with the physical camera, notification permission, a real FCM notification with the app in the background, and opening the correct order from that notification. Also check denied permissions, local cart persistence, a cold restart in airplane mode, and an online checkout. Configure signing outside Git and upload the release AAB to Google Play internal testing. Have a teammate install it using the tester link. [Android release and signing](https://docs.flutter.dev/deployment/android) · [Scanner package](https://pub.dev/packages/mobile_scanner) · [Flutter FCM setup](https://firebase.google.com/docs/cloud-messaging/flutter/get-started) · [FCM message handling](https://firebase.google.com/docs/cloud-messaging/flutter/receive-messages)
+
+```powershell
+$ApiBaseUrl = 'https://YOUR_API_HOST'
+flutter --no-version-check doctor -v
+flutterfire.bat configure --project=$ProjectId '--platforms=web,android' --out=lib/firebase_options.dart
+flutter --no-version-check pub add mobile_scanner firebase_messaging
+flutter --no-version-check devices
+flutter --no-version-check run -d YOUR_ANDROID_DEVICE_ID "--dart-define=API_BASE_URL=$ApiBaseUrl"
+flutter --no-version-check build appbundle --release "--dart-define=API_BASE_URL=$ApiBaseUrl"
+```
+
+Use macOS and Xcode for the iOS build. Register the iOS bundle ID and add iOS to platform generation. Set up camera permission and Apple push configuration when testing on a physical iPhone. Use a signed IPA if the team chooses TestFlight. [Google Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334) · [Flutter iOS release setup](https://docs.flutter.dev/deployment/ios)
+
+```sh
+PROJECT_ID='YOUR_FIREBASE_PROJECT_ID'
+API_BASE_URL='https://YOUR_API_HOST'
+flutterfire configure --project="$PROJECT_ID" --platforms=web,android,ios --out=lib/firebase_options.dart
+flutter build ios --simulator --dart-define="API_BASE_URL=$API_BASE_URL"
+```
+
+**Done when** the Android internal build completes the real-data flow on a phone, including the physical QR scan and the Ready notification. Record the iOS build check from the shared codebase and link the lab and release evidence from the public README.
 
 ## First development session
 
-Complete Phase 1 using the current lab screens. Before starting the full app work, confirm the university email domain, the pilot café and pickup point, and which staff account will run the demo. Settle the REST host and background notification approach before implementing their dependent features.
+Start with the local Chrome smoke test in Phase 1. Confirm the team Firebase project ID, the university email domain, the staff account, and the first café's actual menu and pickup point during the early phases. Start the data cutover with real sign-in and the live café catalogue. Connect an Android device once the core workflow passes in Chrome.
 
-The plan draws on the term-project brief and the three lab handouts. [Sketch to Screens](<Lab_Sketch_to_Screens (1).pdf>) · [Events and Layout](Lab_Events_and_Layout.pdf) · [Connect Your Data](<Lab_Connect_Your_Data (1).pdf>)
+The plan uses the term-project brief and the three lab handouts. [Sketch to Screens](<Lab_Sketch_to_Screens (1).pdf>) · [Events and Layout](Lab_Events_and_Layout.pdf) · [Connect Your Data](<Lab_Connect_Your_Data (1).pdf>)

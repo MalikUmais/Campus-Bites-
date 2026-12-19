@@ -2,14 +2,18 @@
 
 A Flutter prototype for ordering ahead from university cafés. Café discovery supports a Firestore catalog and an offline demo. Ordering uses sample data. See the [project guide](PROJECT_GUIDE.md) for setup, features, and the requirements covered.
 
+Local testing uses Chrome. Android device testing and Google Play internal testing come later. [Implementation plan](IMPLEMENTATION_PLAN.md)
+
 ## Run
 
-```sh
+With Firebase configured for the current lab checkout, run from the repository root.
+
+```powershell
 flutter --no-version-check pub get
-flutter --no-version-check run
+flutter --no-version-check run -d chrome --web-hostname=localhost --web-port=7357 --dart-define=USE_FIREBASE=true
 ```
 
-These commands run the offline demo. On Windows, add `-d edge` for a browser preview. See [Data](#data) for the connected mode. Select **Get started**, then **Explore demo** on the login screen. Try Majeed Huts to place a sample order. On a café menu, use **Preview menu states** to switch between all four menu states.
+Select **Get started → Open cloud catalog** to check the real Firestore catalogue. For persistence after a full restart, use the local server command in the project guide with your normal Chrome profile. [Firebase run and verification](PROJECT_GUIDE.md#4-run-the-cloud-catalog)
 
 ## Project structure
 
