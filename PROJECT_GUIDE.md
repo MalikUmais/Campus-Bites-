@@ -109,3 +109,30 @@ The Add and Edit café forms both include an **Open for pickup** switch. New caf
 ## Remaining Work After Phase 1
 
 Phase 2 added permanent accounts, profile persistence, and the shared catalogue. The roadmap schedules live menus, cart, checkout, order status, notifications and QR scanning separately.
+
+
+$config = Get-Content .\firebase.json -Raw | ConvertFrom-Json
+$config.emulators.ui.enabled = $true
+$config | ConvertTo-Json -Depth 20 | Set-Content .\firebase.manual.json -Encoding ascii
+
+firebase.cmd emulators:start --only auth,firestore --project demo-campus-bites --config firebase.manual.json
+
+
+
+Set-Location .\server
+dart pub get --enforce-lockfile
+$env:FIREBASE_PROJECT_ID = 'demo-campus-bites'
+$env:FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'
+$env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8081'
+$env:PORT = '8080'
+dart run bin/server.dart
+
+
+flutter pub get --enforce-lockfile
+flutter run -d web-server --web-hostname=localhost --web-port=7358 `
+  --dart-define=USE_FIREBASE_EMULATORS=true `
+  --dart-define=FIREBASE_PROJECT_ID=demo-campus-bites `
+  --dart-define=FIREBASE_WEB_API_KEY=demo-key `
+  --dart-define=FIREBASE_WEB_APP_ID=1:123456789:web:campus `
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=123456789 `
+  --dart-define=API_BASE_URL=http://127.0.0.1:8080
